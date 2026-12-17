@@ -1,0 +1,35 @@
+{
+  "id": "./?app=prepa-civique-2",
+  "name": "Prépa Civique 2 — Collaborative Edition",
+  "short_name": "Prépa Civique 2",
+  "description": "Version 2 – Collaborative Edition : réviser l’examen civique seul ou à deux (OA et JSK) — challenges, Quiz Battle, préparation collective, jeux et défi du jour.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#1f4fa8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
