@@ -16,7 +16,7 @@ export function Profile() {
   return (
     <div className="stack narrow">
       <header className="page-head">
-        <div className="eyebrow">Version 2 – Collaborative Edition</div>
+        <div className="eyebrow">Version 2.1 – Collaborative Edition</div>
         <h1>Profil et thème</h1>
         <p>{me ? `Connecté en tant que ${me.def.label}. Le thème choisi ici ne change que l’affichage de ce joueur.` : 'Le thème choisi ici s’applique tant que personne n’est connecté sur cet appareil.'}</p>
       </header>

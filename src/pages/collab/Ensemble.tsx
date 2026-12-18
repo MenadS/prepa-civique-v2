@@ -19,7 +19,7 @@ export function Ensemble() {
   return (
     <div className="stack">
       <header className="page-head fade-in">
-        <div className="eyebrow">Version 2 – Collaborative Edition</div>
+        <div className="eyebrow">Version 2.1 – Collaborative Edition</div>
         <h1>Mode collaboratif</h1>
         <p>Apprendre, réviser et s’amuser à deux, chacun sur son appareil : challenges, Quiz Battle, préparation collective, jeux et défi du jour.</p>
       </header>

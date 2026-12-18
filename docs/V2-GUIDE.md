@@ -212,7 +212,7 @@ Chaque jour, le **même défi** pour les deux joueurs : 5 termes à deviner, 5 q
 
 ## 11. Questions fréquentes
 
-**Mise à jour (version 2.1)** : le lien ne change pas. Sur iPhone, **fermez complètement l’application** (balayer vers le haut dans le sélecteur d’applications) puis rouvrez-la, une ou deux fois. Sur Android, fermez l’onglet ou l’application puis rouvrez. La version installée s’affiche en haut de l’écran d’accueil et en bas des pages : « Version 2.1 – Collaborative Edition ».
+**Mise à jour (version 2.1)** : le lien ne change pas. Sur iPhone, **fermez complètement l’application** (balayer vers le haut dans le sélecteur d’applications) puis rouvrez-la, une ou deux fois. Sur Android, fermez l’onglet ou l’application puis rouvrez. La version installée s’affiche en haut de l’écran d’accueil et de l’onglet Duo : « Version 2.1 – Collaborative Edition ».
 **Sur iPhone, les scores ou la correction arrivaient en retard (version 2.0)** : corrigé en 2.1. Le moteur de Safari, utilisé par tous les navigateurs de l’iPhone, recevait les mises à jour en temps réel avec plusieurs secondes de retard ; l’application utilise désormais un autre mode de connexion sur iPhone et Safari (détails dans `docs/V2.1-DIAGNOSTIC.md`).
 
 **« Firebase Authentication n’est pas encore activé »** : faire l’étape 2.1.
