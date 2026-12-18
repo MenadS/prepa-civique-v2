@@ -121,8 +121,10 @@ a {
   color: var(--primary);
   text-decoration: none;
 }
-a:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  a:hover {
+    text-decoration: underline;
+  }
 }
 button {
   font: inherit;
@@ -196,8 +198,10 @@ p {
   font-weight: 700;
   color: var(--ink);
 }
-.brand:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .brand:hover {
+    text-decoration: none;
+  }
 }
 .brand-mark {
   width: 30px;
@@ -255,8 +259,10 @@ p {
   color: var(--primary);
   font-weight: 600;
 }
-.tabbar a:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .tabbar a:hover {
+    text-decoration: none;
+  }
 }
 
 @media (min-width: 960px) {
@@ -414,8 +420,10 @@ p {
   text-decoration: none !important;
   min-height: 44px;
 }
-.btn:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--surface-2);
+  }
 }
 .btn:active {
   transform: scale(0.98);
@@ -425,8 +433,10 @@ p {
   border-color: var(--primary);
   color: var(--primary-ink);
 }
-.btn.primary:hover {
-  filter: brightness(1.07);
+@media (hover: hover) {
+  .btn.primary:hover {
+    filter: brightness(1.07);
+  }
 }
 .btn.ghost {
   border-color: transparent;
@@ -579,10 +589,12 @@ button.chip[aria-pressed='true'] {
   color: var(--ink);
   border-top: 4px solid var(--tc);
 }
-.theme-card:hover {
-  text-decoration: none;
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .theme-card:hover {
+    text-decoration: none;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-1px);
+  }
 }
 .theme-card {
   transition: box-shadow 0.2s ease, transform 0.2s ease;
@@ -608,9 +620,11 @@ button.chip[aria-pressed='true'] {
   padding: 0.75rem 0.2rem;
   color: var(--ink);
 }
-.list-link:hover {
-  text-decoration: none;
-  background: var(--surface-2);
+@media (hover: hover) {
+  .list-link:hover {
+    text-decoration: none;
+    background: var(--surface-2);
+  }
 }
 .list-link .grow {
   flex: 1;
@@ -742,9 +756,11 @@ button.chip[aria-pressed='true'] {
   transition: border-color 0.15s, background 0.15s, transform 0.08s;
   min-height: 48px;
 }
-.choice:hover:not(:disabled) {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+@media (hover: hover) {
+  .choice:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
 }
 .choice .letter {
   flex: none;
@@ -872,8 +888,10 @@ button.chip[aria-pressed='true'] {
   gap: 0.15rem;
   min-height: 56px;
 }
-.grade-btn:hover {
-  background: color-mix(in srgb, var(--gc) 12%, var(--surface));
+@media (hover: hover) {
+  .grade-btn:hover {
+    background: color-mix(in srgb, var(--gc) 12%, var(--surface));
+  }
 }
 .grade-btn .icon {
   font-size: 1.1rem;
@@ -1160,9 +1178,13 @@ table.data th.num {
   box-shadow: 0 0 0 1px var(--accent);
   transition: transform 0.15s;
 }
-.frise .ev:hover .dot,
 .frise .ev.active .dot {
   transform: scale(1.35);
+}
+@media (hover: hover) {
+  .frise .ev:hover .dot {
+    transform: scale(1.35);
+  }
 }
 .frise .ev .stem {
   width: 1px;
@@ -1215,8 +1237,10 @@ table.data th.num {
   transition: filter 0.15s, opacity 0.2s;
   cursor: pointer;
 }
-.dept:hover {
-  filter: brightness(0.93);
+@media (hover: hover) {
+  .dept:hover {
+    filter: brightness(0.93);
+  }
 }
 .dept.dim {
   opacity: 0.35;
@@ -1289,9 +1313,13 @@ table.data th.num {
   box-shadow: var(--shadow);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.schema-node:hover,
 .schema-node.active {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--nc) 35%, transparent), var(--shadow-lg);
+}
+@media (hover: hover) {
+  .schema-node:hover {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nc) 35%, transparent), var(--shadow-lg);
+  }
 }
 .schema-node strong {
   display: block;
@@ -1963,9 +1991,11 @@ body {
 :root[data-theme='jsk'] .btn.primary {
   box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 60%, #000);
 }
-:root[data-theme='jsk'] .btn.primary:hover,
-:root[data-theme='oa'] .btn.primary:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  :root[data-theme='jsk'] .btn.primary:hover,
+  :root[data-theme='oa'] .btn.primary:hover {
+    filter: brightness(1.08);
+  }
 }
 
 /* ═══════════ Version 2 : composants collaboratifs ═══════════ */
@@ -2080,8 +2110,10 @@ body {
   color: var(--ink-3);
   font-size: 0.78rem;
 }
-.player-option:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .player-option:hover {
+    transform: translateY(-2px);
+  }
 }
 .player-option.on {
   border-color: var(--team);
@@ -2177,9 +2209,11 @@ body {
   gap: 0.3rem;
   color: var(--ink-3);
 }
-.me-card:hover {
-  text-decoration: none;
-  background: var(--surface-3);
+@media (hover: hover) {
+  .me-card:hover {
+    text-decoration: none;
+    background: var(--surface-3);
+  }
 }
 .emblem {
   flex: none;
@@ -2208,11 +2242,13 @@ body {
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s;
   min-height: 120px;
 }
-.tile:hover {
-  text-decoration: none;
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
-  border-color: var(--primary);
+@media (hover: hover) {
+  .tile:hover {
+    text-decoration: none;
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary);
+  }
 }
 .tile-icon {
   font-size: 1.7rem;
@@ -2824,4 +2860,20 @@ body {
 .game-title {
   margin: 0;
   font-size: 1.15rem;
+}
+
+/* 2.1 — écrans tactiles (iPhone, Android) : pas de délai ni de zoom au double appui sur les boutons. */
+button,
+a,
+.choice,
+.btn,
+.chip,
+.tile,
+input,
+select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.self-result {
+  font-weight: 600;
 }

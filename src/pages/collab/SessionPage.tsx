@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMe } from '../../collab/auth';
-import { viewOf, type Choice } from '../../collab/content';
+import { sameChoice, viewOf, type Choice } from '../../collab/content';
 import { KINDS } from '../../collab/kinds';
 import { PLAYER_BY_ID, shortOf } from '../../collab/players';
 import { isOnline, serverNow, useActivity, usePlayers } from '../../collab/presence';
@@ -14,6 +14,7 @@ import {
   closeRunSession,
   createSession,
   declineSession,
+  fetchFromServer,
   endCollective,
   finishRun,
   propose,
@@ -24,6 +25,7 @@ import {
   submitAnswer,
   updateLobbyConfig,
   useAnswers,
+  useConfirmed,
   useMessages,
   useRuns,
   useSession,
@@ -35,16 +37,48 @@ import { Countdown, Emblem, Explanation, ItemPlayer, PresenceBadge, ScorePill, f
 import { PLAYERS } from '../../collab/players';
 import { ConfigForm } from './ConfigForm';
 
-/** Délai avant de passer à la question suivante (correction visible) et délai de secours de l’appareil invité. */
-const REVEAL_MS = 3500;
-const FALLBACK_MS = 4000;
+/** Durée d’affichage de la correction avant la question suivante. */
+const REVEAL_MS = 3000;
+/** Délai de secours : si l’hôte n’a pas avancé, l’autre appareil le fait (une seule demande aboutit). */
+const FALLBACK_MS = 1200;
+/**
+ * Délai d’affichage d’une nouvelle question : le chrono commence 1,5 s après le lancement de la question
+ * sur le serveur, pour que les deux appareils l’aient affichée avant que le temps ne s’écoule.
+ * Compatible avec les règles publiées (réponse acceptée jusqu’à sec + 5 s, question suivante après sec + 1 s).
+ */
+const LEAD_MS = 1500;
+
+/** Exécute une action et garde un message d’erreur lisible en cas d’échec (au lieu de l’ignorer). */
+function useAction(): [string | null, (f: () => Promise<unknown>) => void] {
+  const [err, setErr] = useState<string | null>(null);
+  return [
+    err,
+    (f) => {
+      setErr(null);
+      f().catch((e: unknown) => {
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        setErr(offline ? 'Pas de connexion Internet : réessayez dans un instant.' : `Action impossible pour le moment (${(e as { code?: string })?.code ?? 'erreur'}). Réessayez.`);
+      });
+    },
+  ];
+}
+function ActionError({ err }: { err: string | null }) {
+  return err ? (
+    <div className="callout warn small" role="alert">
+      {err}
+    </div>
+  ) : null;
+}
 
 export function SessionPage() {
   const { id } = useParams();
   const me = useMe();
   const { session: s, fromCache } = useSession(id);
-  const answers = useAnswers(id);
-  const { runs, loaded: runsLoaded } = useRuns(id);
+  // Les réponses ne sont écoutées qu’une fois la partie enregistrée sur le serveur : avant, les règles
+  // refusent la lecture (la partie « n’existe pas encore ») et l’écoute s’arrêtait définitivement.
+  const confirmed = useConfirmed(s);
+  const answers = useAnswers(confirmed ? id : undefined);
+  const { runs, loaded: runsLoaded } = useRuns(confirmed ? id : undefined);
   useActivity(s && me ? `${KINDS[s.kind]?.label ?? 'Partie'} en cours` : null);
 
   if (me === undefined || s === undefined) return <p className="muted">Chargement de la partie…</p>;
@@ -108,6 +142,7 @@ export function SessionPage() {
 
 function Waiting({ s, partner }: { s: Session; partner: string }) {
   const players = usePlayers();
+  const [err, act] = useAction();
   return (
     <section className="card stack center-text">
       <Emblem id={partner} size={72} />
@@ -117,15 +152,17 @@ function Waiting({ s, partner }: { s: Session; partner: string }) {
         {isOnline(players[partner]) ? `${shortOf(partner)} reçoit l’invitation à l’instant.` : `${shortOf(partner)} la verra à sa prochaine ouverture de l’application.`}
       </p>
       <div className="pulse" aria-hidden />
-      <button className="btn" onClick={() => void cancelSession(s).catch(() => undefined)}>
+      <button className="btn" onClick={() => act(() => cancelSession(s))}>
         Annuler l’invitation
       </button>
+      <ActionError err={err} />
     </section>
   );
 }
 
 function Invitation({ s }: { s: Session }) {
   const def = KINDS[s.kind];
+  const [err, act] = useAction();
   return (
     <section className="card stack center-text">
       <Emblem id={s.host} size={72} />
@@ -134,13 +171,14 @@ function Invitation({ s }: { s: Session }) {
       </h2>
       <ConfigSummary s={s} />
       <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="btn primary big" onClick={() => void acceptSession(s).catch(() => undefined)}>
+        <button className="btn primary big" onClick={() => act(() => acceptSession(s))}>
           Accepter
         </button>
-        <button className="btn" onClick={() => void declineSession(s).catch(() => undefined)}>
+        <button className="btn" onClick={() => act(() => declineSession(s))}>
           Refuser
         </button>
       </div>
+      <ActionError err={err} />
     </section>
   );
 }
@@ -165,12 +203,27 @@ function Lobby({ s, meId }: { s: Session; meId: string }) {
   const players = usePlayers();
   const iAmReady = !!s.ready[meId];
   const allReady = s.players.every((p) => s.ready[p]);
-  // L’hôte lance la partie ; l’autre appareil ne le fait qu’en secours (hôte déconnecté).
+  const [err, act] = useAction();
+  const sRef = useRef(s);
+  sRef.current = s;
+  // L’hôte lance la partie ; l’autre appareil prend le relais s’il ne l’a pas fait (une seule demande aboutit).
+  // Nouvel essai régulier tant que la partie n’a pas démarré (réseau instable).
   useEffect(() => {
     if (!allReady) return;
-    const t = setTimeout(() => void startSession(s).catch(() => undefined), s.host === meId ? 0 : FALLBACK_MS);
-    return () => clearTimeout(t);
-  }, [allReady, s, meId]);
+    let r: ReturnType<typeof setInterval> | undefined;
+    const go = () => void startSession(sRef.current).catch(() => undefined);
+    const t = setTimeout(
+      () => {
+        go();
+        r = setInterval(go, 2500);
+      },
+      s.host === meId ? 0 : FALLBACK_MS,
+    );
+    return () => {
+      clearTimeout(t);
+      clearInterval(r);
+    };
+  }, [allReady, s.id, s.host, meId]);
   return (
     <div className="lobby-grid">
       <section className="card stack">
@@ -196,13 +249,14 @@ function Lobby({ s, meId }: { s: Session; meId: string }) {
           <ConfigSummary s={s} />
         )}
         <div className="row">
-          <button className={`btn big ${iAmReady ? '' : 'primary'}`} onClick={() => void setReady(s, !iAmReady).catch(() => undefined)}>
+          <button className={`btn big ${iAmReady ? '' : 'primary'}`} onClick={() => act(() => setReady(s, !iAmReady))}>
             {iAmReady ? 'Je ne suis plus prêt' : '✓ Je suis prêt'}
           </button>
-          <button className="btn ghost" onClick={() => void cancelSession(s).catch(() => undefined)}>
+          <button className="btn ghost" onClick={() => act(() => cancelSession(s))}>
             Quitter
           </button>
         </div>
+        <ActionError err={err} />
         {iAmReady && !allReady && <p className="small muted" style={{ margin: 0 }}>La partie démarre dès que les deux joueurs sont prêts.</p>}
       </section>
       {s.kind === 'collective' && <Chat s={s} meId={meId} />}
@@ -238,20 +292,27 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
     setLate(false);
   }, [i]);
 
-  const deadline = s.config.sec > 0 && s.qStart ? s.qStart + s.config.sec * 1000 : null;
+  // Chrono commun : calculé à partir de l’heure du serveur (et non de l’heure d’arrivée de la question sur l’appareil).
+  const deadline = s.config.sec > 0 && s.qStart ? s.qStart + LEAD_MS + s.config.sec * 1000 : null;
   const timeUp = deadline !== null && now >= deadline;
   const everyone = together ? !!mine : !!mine && !!theirs;
   const reveal = everyone || timeUp || (collective && peek && !!mine);
+  // Mon résultat s’affiche dès que j’ai répondu, sans attendre l’autre joueur (sa réponse reste cachée).
+  const selfReveal = !collective && !together && (!!mine || picked !== null);
 
   // Question suivante automatique (jeux) : l’hôte avance ; l’autre appareil prend le relais s’il ne le fait pas.
+  // La référence évite de relancer le minuteur à chaque mise à jour de la partie.
   const leader = s.host === meId;
+  const sRef = useRef(s);
+  sRef.current = s;
   useEffect(() => {
     if (collective || !reveal) return;
     let r: ReturnType<typeof setInterval> | undefined;
+    const go = () => void advance(sRef.current, i).catch(() => undefined);
     const t = setTimeout(
       () => {
-        void advance(s, i).catch(() => undefined);
-        r = setInterval(() => void advance(s, i).catch(() => undefined), 2500);
+        go();
+        r = setInterval(go, 2000);
       },
       REVEAL_MS + (leader ? 0 : FALLBACK_MS),
     );
@@ -259,7 +320,7 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
       clearTimeout(t);
       clearInterval(r);
     };
-  }, [reveal, i, collective, s, leader]);
+  }, [reveal, i, collective, leader]);
 
   function choose(c: Choice) {
     if (mine || timeUp) return;
@@ -268,18 +329,38 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
       return;
     }
     setPicked(c);
-    submitAnswer(s, i, c).catch(() => setLate(true));
+    submitAnswer(s, i, c).catch(() => {
+      setPicked(null);
+      setLate(true);
+    });
   }
   function validateTogether() {
     if (!s.proposal || s.proposal.i !== i) return;
     submitAnswer(s, i, s.proposal.choice, true).catch(() => setLate(true));
   }
 
-  const live = computeResult(s, answers);
+  // Score en direct : ma réponse compte dès le clic (avant l’accusé du serveur) ; celle de l’autre joueur
+  // pour la question en cours n’est comptée qu’à la correction, pour ne rien dévoiler.
+  const scored = useMemo(() => {
+    let list = reveal ? answers : answers.filter((a) => !(a.i === i && a.p === partner));
+    if (!together && picked !== null && !list.some((a) => a.i === i && a.p === meId))
+      list = [...list, { id: `${meId}_${i}`, p: meId, by: meId, i, choice: picked, correct: sameChoice(picked, item.ans), at: serverNow(), pending: true }];
+    return list;
+  }, [answers, reveal, i, partner, together, picked, meId, item]);
+  const live = computeResult(s, scored);
   const showScores = s.config.liveScore || collective;
   const chosen = mine?.choice ?? (together ? null : picked);
   const firstCorrect = reveal && !together ? fastest(answers, i, s) : null;
-  const myCorrect = mine ? mine.correct : null;
+  const myCorrect = mine ? mine.correct : picked !== null ? sameChoice(picked, item.ans) : null;
+  const partnerSeen = answers.some((a) => a.p === partner && a.at !== null && now - a.at < 90_000);
+  const statusOf = (p: string) =>
+    p === meId
+      ? 'vous'
+      : answers.some((a) => a.i === i && a.p === p)
+        ? 'a répondu ✓'
+        : isOnline(players[p]) || partnerSeen
+          ? 'réfléchit…'
+          : 'hors ligne';
 
   return (
     <div className={collective ? 'lobby-grid' : 'stack'}>
@@ -290,7 +371,7 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
               key={p}
               id={p}
               points={showScores ? live.players[p].points : '–'}
-              sub={p === meId ? 'vous' : answers.some((a) => a.i === i && a.p === p) ? 'a répondu ✓' : isOnline(players[p]) ? 'réfléchit…' : 'hors ligne'}
+              sub={statusOf(p)}
               active={p === meId}
             />
           ))}
@@ -307,8 +388,8 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
             item={item}
             view={view}
             chosen={together ? (mine?.choice ?? null) : chosen}
-            reveal={reveal}
-            disabled={timeUp}
+            reveal={reveal || selfReveal}
+            disabled={timeUp || selfReveal}
             onChoose={choose}
             marks={reveal ? marksFor(answers, i) : undefined}
             proposal={together && s.proposal?.i === i ? s.proposal : null}
@@ -321,7 +402,12 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
               <span className="small muted">Proposez une réponse, discutez-en, puis l’un de vous valide.</span>
             </div>
           )}
-          {!reveal && mine && !together && (
+          {!reveal && selfReveal && myCorrect !== null && (
+            <div className={`callout small fade-in self-result ${myCorrect ? 'good' : 'bad'}`} role="status" style={{ marginTop: '0.8rem' }}>
+              {myCorrect ? '✓ Bonne réponse !' : '✗ Mauvaise réponse.'} {mine && !mine.pending ? 'Réponse enregistrée.' : 'Envoi en cours…'} En attente de {shortOf(partner)}…
+            </div>
+          )}
+          {!reveal && mine && !together && collective && (
             <p className="small muted" style={{ marginTop: '0.8rem' }}>
               Réponse enregistrée{mine.pending ? ' (envoi en cours…)' : ''}. En attente de {shortOf(partner)}…
               {collective && (
@@ -513,9 +599,44 @@ function RunQuestion({ s, i, onLate }: { s: Session; i: number; onLate: () => vo
 
 /* ——— Résultats ——— */
 
-function Results({ s, answers, runs, meId }: { s: Session; answers: Answer[]; runs: Record<string, Run>; meId: string }) {
+/**
+ * Réponses et parties lues directement sur le serveur (et non seulement via l’écoute en temps réel),
+ * pour que le bilan final soit complet et identique sur les deux appareils. Nouvel essai si le réseau manque.
+ */
+function useServerCheck(id: string) {
+  const [data, setData] = useState<{ answers: Answer[]; runs: Record<string, Run> } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const go = (n: number) =>
+      fetchFromServer(id)
+        .then((d) => alive && setData(d))
+        .catch(() => {
+          if (alive) t = setTimeout(() => go(n + 1), Math.min(10_000, 1500 * (n + 1)));
+        });
+    go(0);
+    const onOnline = () => go(0);
+    window.addEventListener('online', onOnline);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [id]);
+  return data;
+}
+
+function Results({ s, answers: liveAnswers, runs: liveRuns, meId }: { s: Session; answers: Answer[]; runs: Record<string, Run>; meId: string }) {
   const navigate = useNavigate();
   const all = useResults();
+  const server = useServerCheck(s.id);
+  // Union : version du serveur en priorité, complétée par ce que l’écoute a déjà reçu.
+  const answers = useMemo(() => {
+    const byId = new Map(liveAnswers.map((a) => [a.id, a]));
+    for (const a of server?.answers ?? []) byId.set(a.id, a);
+    return [...byId.values()];
+  }, [liveAnswers, server]);
+  const runs = useMemo(() => ({ ...liveRuns, ...(server?.runs ?? {}) }), [liveRuns, server]);
   const result = useMemo(() => computeResult(s, answers, runs), [s, answers, runs]);
   const ids = PLAYERS.map((p) => p.id);
   const before = useMemo(() => standings(all.filter((r) => r.id !== s.id), ids), [all, s.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -543,6 +664,11 @@ function Results({ s, answers, runs, meId }: { s: Session; answers: Answer[]; ru
               : `${shortOf(result.winner!)} remporte ${s.kind === 'challenge' ? 'le challenge' : 'la partie'} !`}
         </h2>
         <p className="result-message">{message}</p>
+        {!server && (
+          <span className="chip hors" role="status">
+            ⏳ Synchronisation des résultats…
+          </span>
+        )}
         {iWon && <div className="burst" aria-hidden />}
       </section>
 

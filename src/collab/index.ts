@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { isThemeId, setTheme } from '../lib/theme';
 import { getMe, startAuth, subscribeMe } from './auth';
 import { db } from './firebase';
+import { startResyncWatch } from './live';
 import { startPresence, stopPresence } from './presence';
 import { startAccountSync, stopAccountSync } from './progressSync';
 import { startResults, stopResults } from './results';
@@ -41,6 +42,7 @@ function sync() {
 
 /** Démarre la partie collaborative : connexion, présence, sessions, résultats, progression du compte. */
 export function startCollab() {
+  startResyncWatch();
   subscribeMe(sync);
   startAuth();
 }

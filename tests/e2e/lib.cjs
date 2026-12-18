@@ -33,8 +33,14 @@ async function login(page) {
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await page.getByText('C’est vous').waitFor({ timeout: 20000 });
 }
+/** Réseau lent pour un joueur (latence ajoutée à chaque requête, via le protocole Chrome). */
+async function throttle(page, latency) {
+  const cdp = await page.ctx.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency, downloadThroughput: 200 * 1024, uploadThroughput: 100 * 1024 });
+}
 async function shot(page, name) { await page.screenshot({ path: path.join(page.out, `${name}.png`), fullPage: false }); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 function check(cond, msg) { console.log(`${cond ? '✔' : '✘'} ${msg}`); if (!cond) failures++; }
-module.exports = { chromium, devices, serve, player, go, login, shot, sleep, check, failures: () => failures };
+module.exports = { throttle, chromium, devices, serve, player, go, login, shot, sleep, check, failures: () => failures };

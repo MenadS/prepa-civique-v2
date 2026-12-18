@@ -5,8 +5,8 @@ import {
   collection,
   doc,
   getDoc,
+  getDocsFromServer,
   limit,
-  onSnapshot,
   query,
   runTransaction,
   serverTimestamp,
@@ -21,6 +21,7 @@ import { dailyItems, itemsFor, sameChoice, type Choice, type Item, type Kind } f
 import { db } from './firebase';
 import { KINDS, type Config, type Mode } from './kinds';
 import { getMe } from './auth';
+import { listenDoc, listenQuery } from './live';
 
 export type Status = 'invited' | 'lobby' | 'running' | 'finished' | 'declined' | 'cancelled';
 
@@ -120,7 +121,7 @@ let unsubList: Unsubscribe | undefined;
 
 export function startSessions(id: string) {
   stopSessions();
-  unsubList = onSnapshot(
+  unsubList = listenQuery(
     query(collection(db, 'sessions'), where('players', 'array-contains', id), limit(150)),
     { includeMetadataChanges: false },
     (snap) => {
@@ -129,7 +130,6 @@ export function startSessions(id: string) {
       loaded = true;
       listeners.forEach((l) => l());
     },
-    () => undefined,
   );
 }
 export function stopSessions() {
@@ -156,38 +156,54 @@ export function useSession(id: string | undefined): { session: Session | null | 
   useEffect(() => {
     if (!id) return;
     setState({ session: undefined, fromCache: false });
-    return onSnapshot(
-      doc(db, 'sessions', id),
-      { includeMetadataChanges: true },
-      (snap) =>
-        setState({
-          session: snap.exists() ? toSession(snap.id, snap.data({ serverTimestamps: 'estimate' }), snap.metadata.hasPendingWrites) : null,
-          fromCache: snap.metadata.fromCache,
-        }),
-      () => setState({ session: null, fromCache: false }),
+    return listenDoc(doc(db, 'sessions', id), { includeMetadataChanges: true }, (snap) =>
+      setState({
+        session: snap.exists() ? toSession(snap.id, snap.data({ serverTimestamps: 'estimate' }), snap.metadata.hasPendingWrites) : null,
+        fromCache: snap.metadata.fromCache,
+      }),
     );
   }, [id]);
   return state;
 }
 
-/** Abonnement à une sous-collection ; `loaded` passe à vrai dès la première réponse (cache ou serveur). */
+/** Abonnement à une sous-collection ; `loaded` passe à vrai dès la première réponse du serveur.
+ *  En cas d’erreur (partie pas encore enregistrée, coupure…), l’écoute est relancée automatiquement. */
 function useSubState<T>(id: string | undefined, sub: string, map: (id: string, x: DocumentData, pending: boolean) => T): { list: T[]; loaded: boolean } {
   const [state, setState] = useState<{ list: T[]; loaded: boolean }>({ list: [], loaded: false });
   useEffect(() => {
     if (!id) return;
     setState({ list: [], loaded: false });
-    return onSnapshot(
-      collection(db, 'sessions', id, sub),
-      { includeMetadataChanges: true },
-      (snap) =>
-        setState({ list: snap.docs.map((d) => map(d.id, d.data({ serverTimestamps: 'estimate' }), d.metadata.hasPendingWrites)), loaded: !snap.metadata.fromCache }),
-      () => undefined,
+    return listenQuery(collection(db, 'sessions', id, sub), { includeMetadataChanges: true }, (snap) =>
+      setState({ list: snap.docs.map((d) => map(d.id, d.data({ serverTimestamps: 'estimate' }), d.metadata.hasPendingWrites)), loaded: !snap.metadata.fromCache }),
     );
-  }, [id, sub]);
+  }, [id, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   return state;
 }
 function useSub<T>(id: string | undefined, sub: string, map: (id: string, x: DocumentData, pending: boolean) => T): T[] {
   return useSubState(id, sub, map).list;
+}
+
+/** Vrai dès que la partie a été vue enregistrée sur le serveur (et le reste ensuite). Les écoutes des
+ *  réponses n’ont de sens qu’à partir de là : avant, le serveur les refuse. */
+export function useConfirmed(s: Session | null | undefined): boolean {
+  const [ok, setOk] = useState(false);
+  const confirmed = !!s && !s.pending;
+  useEffect(() => {
+    if (confirmed) setOk(true);
+  }, [confirmed]);
+  return ok || confirmed;
+}
+
+/** Lecture directe (serveur) des réponses et des parties, pour vérifier un résultat final. */
+export async function fetchFromServer(id: string): Promise<{ answers: Answer[]; runs: Record<string, Run> }> {
+  const [a, r] = await Promise.all([
+    getDocsFromServer(collection(db, 'sessions', id, 'answers')),
+    getDocsFromServer(collection(db, 'sessions', id, 'runs')),
+  ]);
+  return {
+    answers: a.docs.map((d) => toAnswer(d.id, d.data())),
+    runs: Object.fromEntries(r.docs.map((d) => [d.id, toRun(d.data())])),
+  };
 }
 
 export const toAnswer = (id: string, x: DocumentData, pending = false): Answer => ({

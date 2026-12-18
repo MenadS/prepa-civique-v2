@@ -19,13 +19,28 @@ export const projectId = emulator ? 'demo-prepa' : SYNC_CONFIG.projectId;
 export const app = initializeApp({ apiKey: SYNC_CONFIG.apiKey, projectId, authDomain: `${projectId}.firebaseapp.com` }, 'prepa-civique-v2');
 export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 
+/** iPhone / iPad (Safari et tous les navigateurs iOS, qui utilisent le même moteur WebKit). */
+export const isIOS =
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 function settings(): FirestoreSettings {
-  // Cache local persistant : l’application garde les données et met les écritures en file d’attente hors connexion.
+  // Repli automatique sur le « long polling » quand le flux temps réel est bloqué (proxys, réseaux mobiles, Safari).
+  const base: FirestoreSettings = { ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true };
+  // Sur iPhone, pas de cache IndexedDB : la base IndexedDB de Safari peut être fermée ou bloquée
+  // quand l’application passe en arrière-plan (surtout depuis l’écran d’accueil), ce qui fige Firestore.
+  // Le cache mémoire garde les écritures en file d’attente tant que la page est ouverte.
+  if (isIOS || emulatorForcesMemory()) return { ...base, localCache: memoryLocalCache() };
+  // Ailleurs : cache local persistant (données disponibles et écritures en attente même après fermeture).
   try {
-    return { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), ignoreUndefinedProperties: true };
+    return { ...base, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) };
   } catch {
-    return { localCache: memoryLocalCache(), ignoreUndefinedProperties: true };
+    return { ...base, localCache: memoryLocalCache() };
   }
+}
+/** Tests : ?cache=memoire force le cache mémoire (pour simuler le comportement iPhone). */
+function emulatorForcesMemory(): boolean {
+  return !!emulator && typeof location !== 'undefined' && /cache=memoire/.test(location.search);
 }
 export const db = initializeFirestore(app, settings());
 

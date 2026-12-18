@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { doc, onSnapshot, runTransaction, serverTimestamp, type Unsubscribe } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, type Unsubscribe } from 'firebase/firestore';
 import { mergeStates, pickSyncable, stableStringify, type Syncable } from '../lib/sync';
 import { actions, getState, subscribe } from '../lib/store';
 import { db } from './firebase';
+import { listenDoc } from './live';
 
 // Progression personnelle (fiches lues, flashcards, QCM, examens) rattachée au compte du joueur :
 // la même sur tous ses appareils. Fusion identique à la synchronisation par code de la V1.
@@ -78,7 +79,7 @@ export function startAccountSync(id: string) {
   stopAccountSync();
   who = id;
   set('syncing');
-  unsubDoc = onSnapshot(doc(db, 'players', id, 'private', 'progress'), (snap) => {
+  unsubDoc = listenDoc(doc(db, 'players', id, 'private', 'progress'), {}, (snap) => {
     if (!snap.exists()) {
       schedule(500);
       return;

@@ -105,7 +105,8 @@ export function useNow(interval = 250): number {
 
 export function Countdown({ deadline, totalMs, label = 'Temps restant' }: { deadline: number; totalMs: number; label?: string }) {
   const now = useNow();
-  const left = Math.max(0, deadline - now);
+  // Pendant le court délai d’affichage d’une nouvelle question, le chrono reste plein.
+  const left = Math.min(totalMs, Math.max(0, deadline - now));
   const ratio = totalMs > 0 ? left / totalMs : 0;
   const urgent = left < Math.min(5000, totalMs * 0.25);
   return (

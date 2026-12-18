@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, type Unsubscribe } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, type Unsubscribe } from 'firebase/firestore';
 import { getTheme } from '../lib/theme';
 import { db } from './firebase';
+import { listenQuery } from './live';
 import { PLAYER_BY_ID } from './players';
 
 /** Profil public d’un joueur, tel que vu par les autres. */
@@ -14,8 +15,9 @@ export interface PlayerState {
   activity: string;
 }
 
-const ONLINE_MS = 90_000;
-const BEAT_MS = 30_000;
+// Battement toutes les 20 s ; un joueur sans battement depuis 60 s est considéré hors ligne.
+const ONLINE_MS = 60_000;
+const BEAT_MS = 20_000;
 
 let players: Record<string, PlayerState> = {};
 const listeners = new Set<() => void>();
@@ -48,14 +50,19 @@ async function write(online: boolean) {
 }
 
 const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
-const onVisibility = () => void write(visible());
+// Passer en arrière-plan (capture d’écran, notification, autre application) ne rend pas « hors ligne » :
+// le battement s’arrête simplement, et le joueur n’apparaît hors ligne qu’après 60 s sans nouvelles.
+// Seule la fermeture de la page l’indique tout de suite.
+const onVisibility = () => {
+  if (visible()) void write(true);
+};
 const onHide = () => void write(false);
 
 /** Démarre la présence du joueur connecté et l’écoute des autres joueurs. */
 export function startPresence(id: string) {
   stopPresence();
   meId = id;
-  unsub = onSnapshot(collection(db, 'players'), (snap) => {
+  unsub = listenQuery(collection(db, 'players'), {}, (snap) => {
     const next: Record<string, PlayerState> = {};
     snap.forEach((d) => {
       const x = d.data({ serverTimestamps: 'estimate' });
@@ -63,15 +70,16 @@ export function startPresence(id: string) {
       next[d.id] = { id: d.id, name: x.name ?? d.id, theme: x.theme ?? 'auto', lastSeen, online: !!x.online, activity: x.activity ?? '' };
       // Écho de notre propre battement, confirmé par le serveur : on recale l’horloge.
       if (d.id === meId && !d.metadata.hasPendingWrites && lastSeen && sentAt) {
-        const mid = sentAt + (Date.now() - sentAt) / 2;
-        if (Date.now() - sentAt < 10_000) offset = lastSeen - mid;
+        const rtt = Date.now() - sentAt;
+        // Estimation seulement si l’aller-retour est court (sinon l’erreur dépasserait la moitié du trajet).
+        if (rtt < 4_000) offset = lastSeen - (sentAt + rtt / 2);
         sentAt = 0;
       }
     });
     players = next;
     notify();
   });
-  void write(visible());
+  void write(true);
   beat = setInterval(() => visible() && void write(true), BEAT_MS);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('pagehide', onHide);
