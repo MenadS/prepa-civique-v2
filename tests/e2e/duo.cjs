@@ -69,6 +69,7 @@ const N = 5;
     L.check(false, 'scénario interrompu');
   }
   const errs = [...oa.errors, ...jsk.errors];
+  if (oa.lostRaces + jsk.lostRaces) console.log(`   (${oa.lostRaces + jsk.lostRaces} demande(s) d’avancement en double refusée(s) : course attendue entre les deux appareils)`);
   errs.slice(0, 8).forEach((e) => console.log('   ', e));
   L.check(errs.length === 0, `aucune erreur console (${errs.length})`);
   console.log(L.failures() ? `ÉCHECS : ${L.failures()}` : 'TOUT VERT');

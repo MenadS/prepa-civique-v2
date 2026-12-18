@@ -116,10 +116,17 @@ VITE_FIREBASE_EMULATOR=127.0.0.1 npm run dev
 
 | Commande | Ce qui est vérifié |
 |---|---|
-| `npm test` | données pédagogiques V1, synchronisation V1, génération des questions des jeux, calcul des scores et badges (41 tests) |
+| `npm test` | données pédagogiques, sources des questions 2.1 (lien officiel valide, aucun doublon, au moins 200 questions sourcées), synchronisation V1, génération des questions des jeux, calcul des scores et badges (49 tests) |
 | `npm run test:rules` | règles de sécurité Firestore sur l’émulateur (19 scénarios : accès, invitations, réponses, délais, triche) |
 | `npm run test:e2e` | avec `npm run emulators` lancé à côté : deux navigateurs (iPhone et Android simulés) jouent réellement ensemble — Quiz Battle, challenge immédiat avec coupure réseau, challenge différé, préparation collective, « Qui répond le plus vite ? », défi du jour, puis non-régression de toutes les pages V1 (clair, sombre, 8 thèmes, ordinateur, petit écran). Nécessite Playwright et Chromium. |
+| `tests/e2e/duo.cjs` | (2.1) une partie à deux en conditions difficiles : `node duo.cjs <dist> <captures> "iPhone 13" "Pixel 7" <latence ms> <décalage d’horloge ms> <coupure 0/1> <envoi lent ms>` |
+| `tests/e2e/games21.cjs` | (2.1) les cinq nouveaux jeux joués à deux (inclus dans `npm run test:e2e`) |
+| `tests/e2e/duo-webkit.cjs` | (2.1) OA joue dans **WebKit**, le moteur de Safari, avec l’identité d’un iPhone, contre Chrome Android ou un second WebKit. Inclus dans `npm run test:e2e` si `WebKitWebDriver` et `xvfb-run` sont installés (`apt install webkit2gtk-driver xvfb`). |
 | `npx tsc --noEmit -p .` | typage TypeScript |
+
+Les tests à deux comptent comme normales les demandes « question suivante » refusées parce que l’autre appareil a déjà avancé la partie (course attendue). Tout autre refus du serveur fait échouer le test.
+
+Mode de connexion temps réel (`src/collab/firebase.ts`, fonction `transport`) : long polling forcé sur iPhone, iPad et Safari, détection automatique ailleurs. Avec l’émulateur, `?lp=auto`, `?lp=non` ou `?lp=force` dans l’adresse permettent de comparer les modes (voir `docs/V2.1-DIAGNOSTIC.md`, cause 12).
 
 ## 6. Publier une mise à jour
 
@@ -160,3 +167,5 @@ Les parties restent des duels : à la création d’un challenge, on choisit l�
 
 ### Contenus pédagogiques
 Ils sont partagés avec la V1 (`src/data/`). Toute question ajoutée doit garder sa référence de page du Livret ; les tests `src/data/data.test.ts` vérifient la cohérence.
+
+Questions de la version 2.1 (`src/data/questions/fiches/`) : une ligne par question, `[id, sous-thème, chapitre, question, [bonne réponse, 3 autres], explication, page]`. `page` est le dernier segment de l’adresse de la fiche sur formation-civique.interieur.gouv.fr. `sources.ts` associe chaque page à son titre et à son adresse complète ; la date de consultation est dans `build.ts` (`FICHE_CONSULTED`). Les identifiants `g…` sont des mises en situation (thèmes « principes et valeurs » et « droits et devoirs » seulement, comme à l’examen). Ces questions ne sont pas utilisées dans les examens blancs fixes, qui restent identiques d’une version à l’autre ; elles entrent dans les examens aléatoires, l’entraînement, la révision du jour, les fiches de cours et les jeux.

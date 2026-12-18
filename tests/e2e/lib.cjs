@@ -14,11 +14,16 @@ async function player(browser, who, device, base, out) {
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(`[${who}] pageerror ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !/sw\.js|ServiceWorker|ERR_INTERNET_DISCONNECTED|net::ERR|Could not reach Cloud Firestore|WebChannel|transport errored|offline/i.test(m.text())) page.errors.push(`[${who}] ${m.text().slice(0, 300)}`); });
+  // « Failed to load resource: 403 » est détaillé par le gestionnaire de réponses ci-dessous.
+  page.on('console', (m) => { if (m.type() === 'error' && !/sw\.js|ServiceWorker|ERR_INTERNET_DISCONNECTED|net::ERR|Could not reach Cloud Firestore|WebChannel|transport errored|offline|status of 403/i.test(m.text())) page.errors.push(`[${who}] ${m.text().slice(0, 300)}`); });
+  page.lostRaces = 0;
   page.on('response', async (r) => {
     if (r.status() === 403) {
       let body = ''; try { body = (r.request().postData() || '').slice(0, 600); } catch {}
       let resp = ''; try { resp = (await r.text()).slice(0, 300); } catch {}
+      // Course perdue attendue : les deux appareils lancent la partie / passent à la question suivante ;
+      // le second est refusé parce que la partie a déjà avancé (aucun effet sur le jeu).
+      if (/documents:commit/.test(r.url()) && (/"fieldPaths":\["current","proposal"\]/.test(body) || /"status":\{"stringValue":"finished"\},"proposal".*"fieldPaths":\["proposal","status"\]/.test(body) || /"status":\{"stringValue":"running"\},"current":\{"integerValue":"0"\}/.test(body))) { page.lostRaces++; return; }
       page.errors.push(`[${who}] 403 ${r.url().split('?')[0]} :: ${body} => ${resp}`);
     }
   });

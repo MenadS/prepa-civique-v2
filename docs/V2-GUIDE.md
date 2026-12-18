@@ -149,10 +149,17 @@ Ces jeux se jouent **question par question, en même temps** : chaque question s
 | 🔎 **Devine le terme** | Une définition tirée du Livret : retrouver le terme parmi quatre. |
 | 🔗 **Associer** | Relier 4 dates à leurs événements, ou 4 termes à leurs définitions. |
 | ⚡ **Qui répond le plus vite ?** | Le premier qui répond juste gagne +100. |
+| 🏆 **Tournoi** *(2.1)* | 12 questions en 3 manches de styles différents : QCM, « avant ou après », frise, carte, devine le terme. |
+| 💀 **Mort subite** *(2.1)* | 3 vies chacun (1, 3 ou 5 au choix) : une erreur ou une absence de réponse coûte une vie. Le dernier en vie gagne. |
+| 📜 **Frise express** *(2.1)* | Remettre 4 événements historiques dans l’ordre. Points partiels si l’ordre est presque juste. |
+| ⏳ **Avant ou après** *(2.1)* | Deux événements : lequel s’est produit en premier ? Rapide, 10 s par question. |
+| 🗺️ **Carte de France** *(2.1)* | Une région, un chef-lieu, une ville ou un territoire d’outre-mer surligné sur la carte : le reconnaître. |
 
 Les jeux Vrai ou Faux, Devine le terme, Associer et Chrono existent aussi **en solo** (menu **Jeux**), avec un record personnel.
 
-> Tous les contenus viennent du Livret du citoyen et de la liste officielle des questions : chaque correction renvoie à la page du Livret.
+> Tous les contenus viennent du Livret du citoyen, de la liste officielle des questions et, depuis la version 2.1, des fiches officielles du site formation-civique.interieur.gouv.fr (211 questions supplémentaires). Chaque correction renvoie à la page du Livret ou, pour les nouvelles questions, au lien de la fiche officielle avec sa date de consultation.
+
+**Pendant une partie (2.1)** : votre propre résultat (bonne ou mauvaise réponse) s’affiche dès que vous répondez, et votre score se met à jour aussitôt. La réponse de l’autre joueur reste cachée jusqu’à la correction. Le chrono démarre 1,5 s après l’arrivée de la question, au même instant sur les deux téléphones. Le résultat final est vérifié auprès du serveur avant d’être affiché.
 
 ---
 
@@ -204,6 +211,9 @@ Chaque jour, le **même défi** pour les deux joueurs : 5 termes à deviner, 5 q
 ---
 
 ## 11. Questions fréquentes
+
+**Mise à jour (version 2.1)** : le lien ne change pas. Sur iPhone, **fermez complètement l’application** (balayer vers le haut dans le sélecteur d’applications) puis rouvrez-la, une ou deux fois. Sur Android, fermez l’onglet ou l’application puis rouvrez. La version installée s’affiche en haut de l’écran d’accueil et en bas des pages : « Version 2.1 – Collaborative Edition ».
+**Sur iPhone, les scores ou la correction arrivaient en retard (version 2.0)** : corrigé en 2.1. Le moteur de Safari, utilisé par tous les navigateurs de l’iPhone, recevait les mises à jour en temps réel avec plusieurs secondes de retard ; l’application utilise désormais un autre mode de connexion sur iPhone et Safari (détails dans `docs/V2.1-DIAGNOSTIC.md`).
 
 **« Firebase Authentication n’est pas encore activé »** : faire l’étape 2.1.
 **« Ce compte n’existe pas encore »** : faire l’étape 2.2 avec l’adresse exacte.

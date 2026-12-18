@@ -206,13 +206,15 @@ function Lobby({ s, meId }: { s: Session; meId: string }) {
   const players = usePlayers();
   const iAmReady = !!s.ready[meId];
   const allReady = s.players.every((p) => s.ready[p]);
+  // On ne lance qu’une fois « prêt » confirmé par le serveur (sinon la demande part avant et est refusée).
+  const startable = allReady && !s.pending;
   const [err, act] = useAction();
   const sRef = useRef(s);
   sRef.current = s;
   // L’hôte lance la partie ; l’autre appareil prend le relais s’il ne l’a pas fait (une seule demande aboutit).
   // Nouvel essai régulier tant que la partie n’a pas démarré (réseau instable).
   useEffect(() => {
-    if (!allReady) return;
+    if (!startable) return;
     let r: ReturnType<typeof setInterval> | undefined;
     const go = () => void startSession(sRef.current).catch(() => undefined);
     const t = setTimeout(
@@ -226,7 +228,7 @@ function Lobby({ s, meId }: { s: Session; meId: string }) {
       clearTimeout(t);
       clearInterval(r);
     };
-  }, [allReady, s.id, s.host, meId]);
+  }, [startable, s.id, s.host, meId]);
   return (
     <div className="lobby-grid">
       <section className="card stack">
@@ -304,6 +306,10 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
   const timeUp = deadline !== null && now >= deadline;
   const everyone = together ? !!mine : !!mine && !!theirs;
   const reveal = everyone || timeUp || (collective && peek && !!mine);
+  // Passage à la question suivante : seulement quand les réponses sont enregistrées sur le serveur
+  // (une réponse encore en envoi ferait refuser la demande par les règles Firestore).
+  const confirmedAll = together ? !!mine && !mine.pending : !!mine && !mine.pending && !!theirs && !theirs.pending;
+  const canAdvance = confirmedAll || timeUp;
   // Mon résultat s’affiche dès que j’ai répondu, sans attendre l’autre joueur (sa réponse reste cachée).
   const selfReveal = !collective && !together && (!!mine || picked !== null);
 
@@ -328,7 +334,7 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
   // La référence évite de relancer le minuteur à chaque mise à jour de la partie.
   const leader = s.host === meId;
   useEffect(() => {
-    if (collective || !reveal) return;
+    if (collective || !canAdvance) return;
     let r: ReturnType<typeof setInterval> | undefined;
     const go = () => void advance(sRef.current, i).catch(() => undefined);
     const t = setTimeout(
@@ -342,7 +348,7 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
       clearTimeout(t);
       clearInterval(r);
     };
-  }, [reveal, i, collective, leader, bothOut]);
+  }, [canAdvance, i, collective, leader, bothOut]);
 
   function choose(c: Choice) {
     if (mine || timeUp || meOut) return;

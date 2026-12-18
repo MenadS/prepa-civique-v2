@@ -2910,9 +2910,12 @@ select {
 
 /* 2.1 : lien vers la fiche officielle d'où vient une question. */
 .chip.src-ref {
+  display: block;
   white-space: normal;
   max-width: 100%;
-  line-height: 1.35;
+  line-height: 1.4;
+  border-radius: 10px;
+  padding: 0.35rem 0.6rem;
 }
 .chip.src-ref a {
   color: inherit;
