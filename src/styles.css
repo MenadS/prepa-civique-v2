@@ -2877,3 +2877,33 @@ select {
 .self-result {
   font-weight: 600;
 }
+
+/* 2.1 — Frise express et Carte de France */
+.ordre {
+  display: grid;
+  gap: 0.5rem;
+}
+.ordre-cell {
+  text-align: left;
+}
+.carte-fig {
+  max-width: 420px;
+  margin: 0.3rem auto 0.2rem;
+}
+.carte-fig .map-wrap {
+  margin: 0;
+}
+.lives {
+  letter-spacing: 1px;
+}
+.round-banner {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.tiny-chip {
+  font-size: 0.68rem;
+  padding: 0.05rem 0.4rem;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}

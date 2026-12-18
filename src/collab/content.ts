@@ -2,11 +2,21 @@
 // (questions officielles et du Livret, définitions « À retenir », frise chronologique) : rien n’est inventé.
 import { FLASHCARDS, type Flashcard } from '../data/chapters';
 import { QUESTIONS, QUESTION_BY_ID } from '../data/questions';
+import { CITIES, REGIONS, REGION_BY_ID, TERRITORIES } from '../data/geography';
 import { EVENTS, EVENT_BY_ID } from '../data/timeline';
 import type { Question, ThemeId } from '../data/types';
 import { hash, rng, shuffle } from '../lib/random';
 
-export type Kind = 'challenge' | 'battle' | 'collective' | 'vf' | 'devine' | 'associer' | 'rapide' | 'daily';
+/** Types de partie enregistrés sur le serveur (liste fixée par les règles Firestore publiées). */
+export type StoredKind = 'challenge' | 'battle' | 'collective' | 'vf' | 'devine' | 'associer' | 'rapide' | 'daily';
+/**
+ * Jeux ajoutés en 2.1 : enregistrés comme des « Quiz Battle » (kind 'battle') avec `config.game`,
+ * pour fonctionner sans modifier les règles Firebase.
+ */
+export type GameKind = 'frise' | 'carte' | 'survie' | 'avantapres' | 'tournoi';
+export const GAME_KINDS: GameKind[] = ['frise', 'carte', 'survie', 'avantapres', 'tournoi'];
+export const isGameKind = (k: unknown): k is GameKind => typeof k === 'string' && (GAME_KINDS as string[]).includes(k);
+export type Kind = StoredKind | GameKind;
 export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'mixte';
 
 /** Une question d’une session. `ans` = bonne réponse attendue (vérifiée par les règles du serveur). */
@@ -14,7 +24,15 @@ export type Item =
   | { t: 'qcm'; ref: string; o: number[]; ans: number }
   | { t: 'vf'; ref: string; k: number; ans: number }
   | { t: 'devine'; ref: string; opts: string[]; ans: number }
-  | { t: 'asso'; set: 'dates' | 'defs'; pairs: string[]; o: number[]; ans: number[] };
+  | { t: 'asso'; set: 'dates' | 'defs'; pairs: string[]; o: number[]; ans: number[] }
+  /** Frise express : remettre 4 événements dans l’ordre (ans = positions affichées, du plus ancien au plus récent). */
+  | { t: 'ordre'; ids: string[]; ans: number[] }
+  /** Avant ou après : l’événement a a-t-il eu lieu avant (0) ou après (1) l’événement b ? */
+  | { t: 'aa'; a: string; b: string; ans: number }
+  /** Carte de France : lieu mis en évidence sur la carte, 4 noms proposés. */
+  | { t: 'carte'; sub: CarteSub; ref: string; opts: string[]; ans: number };
+
+export type CarteSub = 'region' | 'chef' | 'ville' | 'om';
 
 export type Choice = number | number[];
 
@@ -137,6 +155,100 @@ export function dailyItems(day: string): Item[] {
   ];
 }
 
+/* ——— Jeux 2.1 (mêmes contenus vérifiés : frise chronologique et données géographiques du Livret) ——— */
+
+/** Événements à l’année exacte (la date affichée contient l’année) : ordre chronologique sans ambiguïté. */
+export const EXACT_EVENTS = EVENTS.filter((e) => e.date.includes(String(e.year)));
+
+export function ordreItems(count: number, seed: string): Item[] {
+  const r = rng(hash(seed));
+  const items: Item[] = [];
+  const used = new Set<string>();
+  for (let n = 0; n < count; n++) {
+    const pick: typeof EXACT_EVENTS = [];
+    for (const e of shuffle(EXACT_EVENTS, r)) {
+      if (used.has(e.id) && used.size < EXACT_EVENTS.length - 4) continue;
+      if (pick.some((x) => Math.abs(x.year - e.year) < 3)) continue;
+      pick.push(e);
+      if (pick.length === 4) break;
+    }
+    if (pick.length < 4) break;
+    pick.forEach((e) => used.add(e.id));
+    const ids = pick.map((e) => e.id);
+    const ans = ids
+      .map((id, pos) => ({ pos, year: EVENT_BY_ID[id].year }))
+      .sort((a, b) => a.year - b.year)
+      .map((x) => x.pos);
+    items.push({ t: 'ordre', ids, ans });
+  }
+  return items;
+}
+
+export function avantApresItems(count: number, seed: string): Item[] {
+  const r = rng(hash(seed));
+  const items: Item[] = [];
+  const used = new Set<string>();
+  const pool = shuffle(EXACT_EVENTS, r);
+  for (const a of pool) {
+    if (items.length >= count) break;
+    if (used.has(a.id)) continue;
+    const b = shuffle(pool, r).find((x) => x.id !== a.id && !used.has(x.id) && Math.abs(x.year - a.year) >= 5);
+    if (!b) continue;
+    used.add(a.id);
+    used.add(b.id);
+    items.push({ t: 'aa', a: a.id, b: b.id, ans: a.year < b.year ? 0 : 1 });
+  }
+  return items;
+}
+
+const CARTE_SUBS: CarteSub[] = ['region', 'chef', 'ville', 'om'];
+const BIG_CITIES = CITIES.filter((c) => c.type !== 'site');
+
+export function carteItems(count: number, seed: string): Item[] {
+  const r = rng(hash(seed));
+  const items: Item[] = [];
+  const used = new Set<string>();
+  const four = (ids: string[], right: string) => {
+    const opts = shuffle([right, ...shuffle(ids.filter((x) => x !== right), r).slice(0, 3)], r);
+    return { opts, ans: opts.indexOf(right) };
+  };
+  for (let n = 0; n < count * 3 && items.length < count; n++) {
+    const sub = CARTE_SUBS[items.length % CARTE_SUBS.length];
+    if (sub === 'region' || sub === 'chef') {
+      const reg = shuffle(REGIONS, r).find((x) => !used.has(`${sub}:${x.id}`));
+      if (!reg) continue;
+      used.add(`${sub}:${reg.id}`);
+      const { opts, ans } = four(REGIONS.map((x) => x.id), reg.id);
+      items.push({ t: 'carte', sub, ref: reg.id, opts, ans });
+    } else if (sub === 'ville') {
+      const c = shuffle(BIG_CITIES, r).find((x) => !used.has(`ville:${x.id}`));
+      if (!c) continue;
+      used.add(`ville:${c.id}`);
+      const { opts, ans } = four(BIG_CITIES.map((x) => x.id), c.id);
+      items.push({ t: 'carte', sub, ref: c.id, opts, ans });
+    } else {
+      const t = shuffle(TERRITORIES, r).find((x) => !used.has(`om:${x.id}`));
+      if (!t) continue;
+      used.add(`om:${t.id}`);
+      const { opts, ans } = four(TERRITORIES.map((x) => x.id), t.id);
+      items.push({ t: 'carte', sub, ref: t.id, opts, ans });
+    }
+  }
+  return items;
+}
+
+/** Tournoi : trois manches de 4 questions (connaissances, chronologie, carte et vocabulaire). */
+export function tournoiItems(cfg: { themes: ThemeId[]; difficulty: Difficulty }, seed: string): Item[] {
+  return [
+    ...qcmItems(questionPool(cfg.themes, cfg.difficulty), 4, seed + '|m1'),
+    ...avantApresItems(2, seed + '|m2a'),
+    ...ordreItems(2, seed + '|m2b'),
+    ...carteItems(2, seed + '|m3a'),
+    ...devineItems(2, seed + '|m3b'),
+  ];
+}
+export const TOURNOI_ROUNDS = ['Manche 1 · Connaissances', 'Manche 2 · Chronologie', 'Manche 3 · Carte et vocabulaire'];
+
 export interface GenConfig {
   themes: ThemeId[];
   count: number;
@@ -156,6 +268,16 @@ export function itemsFor(kind: Kind, cfg: GenConfig, seed: string): Item[] {
       return qcmItems(questionPool(cfg.themes, cfg.difficulty, { situations: false }), count, seed);
     case 'daily':
       return dailyItems(seed);
+    case 'frise':
+      return ordreItems(Math.min(count, 10), seed);
+    case 'avantapres':
+      return avantApresItems(count, seed);
+    case 'carte':
+      return carteItems(count, seed);
+    case 'tournoi':
+      return tournoiItems(cfg, seed);
+    case 'survie':
+      return qcmItems(questionPool(cfg.themes, cfg.difficulty), count, seed);
     default:
       return qcmItems(questionPool(cfg.themes, cfg.difficulty), count, seed);
   }
@@ -228,6 +350,64 @@ export function viewOf(item: Item): ItemView {
       chapter: d.chapter,
     };
   }
+  if (item.t === 'ordre') {
+    const sorted = item.ans.map((pos) => EVENT_BY_ID[item.ids[pos]]);
+    return {
+      kindLabel: 'Frise express',
+      prompt: 'Remettez ces événements dans l’ordre chronologique, du plus ancien au plus récent.',
+      options: [],
+      answer: sorted.map((e) => `${e.date} : ${e.title}`).join(' → '),
+      pages: [...new Set(sorted.flatMap((e) => e.p))].sort((a, b) => a - b),
+      chapter: 'hgc-xixe',
+    };
+  }
+  if (item.t === 'aa') {
+    const a = EVENT_BY_ID[item.a];
+    const b = EVENT_BY_ID[item.b];
+    return {
+      kindLabel: 'Avant ou après ?',
+      prompt: `« ${a.title} »`,
+      sub: `A-t-il eu lieu avant ou après « ${b.title} » ?`,
+      options: [
+        { label: 'Avant', value: 0 },
+        { label: 'Après', value: 1 },
+      ],
+      answer: `${item.ans === 0 ? 'Avant' : 'Après'} — ${a.title} : ${a.date} ; ${b.title} : ${b.date}.`,
+      explanation: a.importance,
+      pages: [...new Set([...a.p, ...b.p])].sort((x, y) => x - y),
+    };
+  }
+  if (item.t === 'carte') {
+    const name = (id: string) => carteName(item.sub, id);
+    const reg = REGION_BY_ID[item.ref];
+    const prompts: Record<CarteSub, string> = {
+      region: 'Quelle est la région en couleur sur la carte ?',
+      chef: 'Quel est le chef-lieu de la région en couleur ?',
+      ville: 'Quelle est la ville signalée sur la carte ?',
+      om: 'Quel est le territoire d’outre-mer signalé sur la carte ?',
+    };
+    const info =
+      item.sub === 'region' || item.sub === 'chef'
+        ? `${reg.nom} : chef-lieu ${reg.chefLieu}. ${reg.infos[0] ?? ''}`
+        : item.sub === 'ville'
+          ? CITIES.find((c) => c.id === item.ref)?.info
+          : TERRITORIES.find((t) => t.id === item.ref)?.infos.join(' ');
+    const pages =
+      item.sub === 'region' || item.sub === 'chef'
+        ? reg.p
+        : item.sub === 'ville'
+          ? CITIES.find((c) => c.id === item.ref)?.p
+          : TERRITORIES.find((t) => t.id === item.ref)?.p;
+    return {
+      kindLabel: 'Carte de France',
+      prompt: prompts[item.sub],
+      options: item.opts.map((id, i) => ({ label: name(id), value: i })),
+      answer: name(item.opts[item.ans]),
+      explanation: info,
+      pages,
+      chapter: 'hgc-geo',
+    };
+  }
   const left = item.pairs.map((id) => assoLeft(item.set, id));
   return {
     kindLabel: item.set === 'dates' ? 'Associer : dates et événements' : 'Associer : termes et définitions',
@@ -235,6 +415,13 @@ export function viewOf(item: Item): ItemView {
     options: [],
     answer: left.map((l, i) => `${l} → ${assoRight(item.set, item.pairs[i])}`).join(' · '),
   };
+}
+
+export function carteName(sub: CarteSub, id: string): string {
+  if (sub === 'region') return REGION_BY_ID[id]?.nom ?? id;
+  if (sub === 'chef') return REGION_BY_ID[id]?.chefLieu ?? id;
+  if (sub === 'ville') return CITIES.find((c) => c.id === id)?.nom ?? id;
+  return TERRITORIES.find((t) => t.id === id)?.nom ?? id;
 }
 
 export function assoLeft(set: 'dates' | 'defs', id: string): string {
@@ -254,7 +441,7 @@ export function sameChoice(a: Choice | null | undefined, b: Choice): boolean {
 
 /** Nombre de bonnes associations (crédit partiel) ou 1/0 pour une question simple. */
 export function partCorrect(item: Item, choice: Choice | null | undefined): number {
-  if (item.t === 'asso') {
+  if (item.t === 'asso' || item.t === 'ordre') {
     if (!Array.isArray(choice)) return 0;
     return item.ans.reduce((n, a, i) => n + (choice[i] === a ? 1 : 0), 0) / item.ans.length;
   }

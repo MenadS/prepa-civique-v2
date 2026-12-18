@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMe } from '../../collab/auth';
-import { sameChoice, viewOf, type Choice } from '../../collab/content';
+import { TOURNOI_ROUNDS, sameChoice, viewOf, type Choice } from '../../collab/content';
 import { KINDS } from '../../collab/kinds';
 import { PLAYER_BY_ID, shortOf } from '../../collab/players';
 import { isOnline, serverNow, useActivity, usePlayers } from '../../collab/presence';
@@ -187,10 +187,13 @@ function ConfigSummary({ s }: { s: Session }) {
   const c = s.config;
   const parts: string[] = [];
   if (s.kind === 'associer') parts.push(`${c.count} manches`);
+  else if (s.kind === 'frise') parts.push(`${s.items.length || c.count} frises`);
   else if (s.items.length || c.count) parts.push(`${s.items.length || c.count} questions`);
   if (s.mode === 'step') parts.push(c.sec ? `${c.sec} s par ${s.kind === 'associer' ? 'manche' : 'question'}` : 'sans limite de temps');
   else parts.push(c.total ? `${Math.round(c.total / 60)} min pour répondre` : 'sans limite de temps');
-  if (s.kind !== 'devine' && s.kind !== 'associer') parts.push(`difficulté ${c.difficulty}`);
+  if (!['devine', 'associer', 'frise', 'carte', 'avantapres'].includes(s.kind)) parts.push(`difficulté ${c.difficulty}`);
+  if (s.kind === 'survie') parts.push(`${c.lives ?? 3} vie(s) chacun`);
+  if (s.kind === 'tournoi') parts.push('3 manches');
   if (c.themes.length) parts.push(`${c.themes.length} thème(s)`);
   if (c.speed) parts.push('bonus de rapidité');
   if (s.kind === 'collective') parts.push(c.answerMode === 'together' ? 'réponse commune' : 'chacun répond');
@@ -283,13 +286,17 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
   const partner = s.players.find((p) => p !== meId)!;
   const mine = answers.find((a) => a.i === i && (a.p === meId || (together && a.p === 'team')));
   const theirs = answers.find((a) => a.i === i && a.p === partner);
-  const [picked, setPicked] = useState<Choice | null>(null);
+  // Choix et états liés à UNE question (indexés par question) : jamais d’état de la question précédente,
+  // même pendant le premier affichage de la suivante.
+  const [pick, setPick] = useState<{ i: number; c: Choice } | null>(null);
+  const picked = pick && pick.i === i ? pick.c : null;
+  const [lateAt, setLateAt] = useState<number | null>(null);
+  const late = lateAt === i;
+  const sRef = useRef(s);
+  sRef.current = s;
   const [peek, setPeek] = useState(false);
-  const [late, setLate] = useState(false);
   useEffect(() => {
-    setPicked(null);
     setPeek(false);
-    setLate(false);
   }, [i]);
 
   // Chrono commun : calculé à partir de l’heure du serveur (et non de l’heure d’arrivée de la question sur l’appareil).
@@ -300,11 +307,26 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
   // Mon résultat s’affiche dès que j’ai répondu, sans attendre l’autre joueur (sa réponse reste cachée).
   const selfReveal = !collective && !together && (!!mine || picked !== null);
 
+  // Mort subite : vies restantes avant la question en cours (une erreur ou une absence de réponse = une vie).
+  const survie = s.kind === 'survie';
+  const lives = s.config.lives ?? 3;
+  const livesBefore = (p: string, upto: number) => {
+    let miss = 0;
+    for (let j = 0; j < upto; j++) if (!answers.find((a) => a.i === j && a.p === p)?.correct) miss++;
+    return Math.max(0, lives - miss);
+  };
+  const meOut = survie && livesBefore(meId, i) === 0;
+  const bothOut = survie && s.players.every((p) => livesBefore(p, i) === 0);
+  // Joueur éliminé : son appareil passe automatiquement chaque question (réponse vide) pour que la partie continue.
+  const hasMine = !!mine;
+  useEffect(() => {
+    if (!meOut || hasMine || timeUp) return;
+    void submitAnswer(sRef.current, i, -1).catch(() => undefined);
+  }, [meOut, hasMine, timeUp, i]);
+
   // Question suivante automatique (jeux) : l’hôte avance ; l’autre appareil prend le relais s’il ne le fait pas.
   // La référence évite de relancer le minuteur à chaque mise à jour de la partie.
   const leader = s.host === meId;
-  const sRef = useRef(s);
-  sRef.current = s;
   useEffect(() => {
     if (collective || !reveal) return;
     let r: ReturnType<typeof setInterval> | undefined;
@@ -314,29 +336,29 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
         go();
         r = setInterval(go, 2000);
       },
-      REVEAL_MS + (leader ? 0 : FALLBACK_MS),
+      (bothOut ? 300 : REVEAL_MS) + (leader ? 0 : FALLBACK_MS),
     );
     return () => {
       clearTimeout(t);
       clearInterval(r);
     };
-  }, [reveal, i, collective, leader]);
+  }, [reveal, i, collective, leader, bothOut]);
 
   function choose(c: Choice) {
-    if (mine || timeUp) return;
+    if (mine || timeUp || meOut) return;
     if (together) {
       void propose(s, c).catch(() => undefined);
       return;
     }
-    setPicked(c);
+    setPick({ i, c });
     submitAnswer(s, i, c).catch(() => {
-      setPicked(null);
-      setLate(true);
+      setPick(null);
+      setLateAt(i);
     });
   }
   function validateTogether() {
     if (!s.proposal || s.proposal.i !== i) return;
-    submitAnswer(s, i, s.proposal.choice, true).catch(() => setLate(true));
+    submitAnswer(s, i, s.proposal.choice, true).catch(() => setLateAt(i));
   }
 
   // Score en direct : ma réponse compte dès le clic (avant l’accusé du serveur) ; celle de l’autre joueur
@@ -353,8 +375,14 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
   const firstCorrect = reveal && !together ? fastest(answers, i, s) : null;
   const myCorrect = mine ? mine.correct : picked !== null ? sameChoice(picked, item.ans) : null;
   const partnerSeen = answers.some((a) => a.p === partner && a.at !== null && now - a.at < 90_000);
+  const hearts = (p: string) => {
+    const left = livesBefore(p, reveal ? i + 1 : i);
+    return left === 0 ? '💀 éliminé' : '❤️'.repeat(left) + '🖤'.repeat(lives - left);
+  };
   const statusOf = (p: string) =>
-    p === meId
+    survie
+      ? `${p === meId ? 'vous · ' : ''}${hearts(p)}`
+      : p === meId
       ? 'vous'
       : answers.some((a) => a.i === i && a.p === p)
         ? 'a répondu ✓'
@@ -376,6 +404,11 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
             />
           ))}
         </div>
+        {s.kind === 'tournoi' && <div className="round-banner small">{TOURNOI_ROUNDS[Math.min(2, Math.floor(i / 4))]}</div>}
+        {meOut && !bothOut && (
+          <div className="callout warn small">💀 Plus de vies : vous êtes éliminé(e). Suivez la fin de la partie de {shortOf(partner)}.</div>
+        )}
+        {bothOut && <div className="callout small">💀 Les deux joueurs sont éliminés : fin de la partie…</div>}
         <div className="row between small muted">
           <span>
             Question {i + 1} / {s.items.length}
@@ -389,7 +422,7 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
             view={view}
             chosen={together ? (mine?.choice ?? null) : chosen}
             reveal={reveal || selfReveal}
-            disabled={timeUp || selfReveal}
+            disabled={timeUp || selfReveal || meOut}
             onChoose={choose}
             marks={reveal ? marksFor(answers, i) : undefined}
             proposal={together && s.proposal?.i === i ? s.proposal : null}

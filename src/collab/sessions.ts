@@ -17,7 +17,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { today } from '../lib/store';
-import { dailyItems, itemsFor, sameChoice, type Choice, type Item, type Kind } from './content';
+import { dailyItems, isGameKind, itemsFor, sameChoice, type Choice, type Item, type Kind } from './content';
 import { db } from './firebase';
 import { KINDS, type Config, type Mode } from './kinds';
 import { getMe } from './auth';
@@ -72,17 +72,23 @@ export interface Message {
 
 const ms = (x: unknown): number | null => (x instanceof Timestamp ? x.toMillis() : null);
 
+/** Type affiché : un jeu 2.1 est enregistré comme Quiz Battle avec `config.game`. */
+function kindOf(x: DocumentData): Kind {
+  return x.kind === 'battle' && isGameKind(x.config?.game) ? x.config.game : x.kind;
+}
+
 export function toSession(id: string, x: DocumentData, pending = false): Session {
+  const kind = kindOf(x);
   return {
     id,
-    kind: x.kind,
+    kind,
     mode: x.mode,
     title: x.title ?? '',
     host: x.host,
     players: x.players ?? [],
     createdAt: ms(x.createdAt),
     expiresAt: ms(x.expiresAt) ?? 0,
-    config: { ...KINDS[x.kind as Kind]?.defaults, ...x.config },
+    config: { ...KINDS[kind]?.defaults, ...x.config },
     items: x.items ?? [],
     status: x.status,
     ready: x.ready ?? {},
@@ -246,15 +252,17 @@ export function createSession(input: NewSession): { id: string; done: Promise<vo
   const me = myId();
   const id = newSessionId();
   const items = input.kind === 'collective' ? [] : itemsFor(input.kind, { ...input.config, themes: input.config.themes as never[] }, id);
+  // Jeux 2.1 : enregistrés comme Quiz Battle (type accepté par les règles publiées), avec le jeu dans config.game.
+  const game = isGameKind(input.kind) ? input.kind : null;
   const done = setDoc(doc(db, 'sessions', id), {
-    kind: input.kind,
+    kind: game ? 'battle' : input.kind,
     mode: input.mode,
     title: input.title.slice(0, 80),
     host: me,
     players: [me, input.opponent],
     createdAt: serverTimestamp(),
     expiresAt: Timestamp.fromMillis(Date.now() + 7 * 86400000),
-    config: input.config,
+    config: game ? { ...input.config, game } : input.config,
     items,
     status: 'invited',
     ready: {},

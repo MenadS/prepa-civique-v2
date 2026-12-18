@@ -16,6 +16,10 @@ export interface Config {
   liveScore: boolean;
   /** Préparation collective : chacun répond, ou une réponse commune. */
   answerMode: 'solo' | 'together';
+  /** Jeu 2.1 enregistré comme Quiz Battle (voir content.ts, GameKind). */
+  game?: string;
+  /** Mort subite : nombre de vies. */
+  lives?: number;
 }
 
 export interface KindDef {
@@ -92,6 +96,51 @@ export const KINDS: Record<Kind, KindDef> = {
     text: 'Le premier qui répond correctement gagne des points supplémentaires.',
     competitive: true,
     defaults: { ...base, count: 10, sec: 15, difficulty: 'facile' },
+    modes: ['step'],
+  },
+  frise: {
+    id: 'frise',
+    label: 'Frise express',
+    icon: '🗓️',
+    text: 'Remettez 4 événements de l’histoire de France dans l’ordre. Points partiels pour chaque bonne place.',
+    competitive: true,
+    defaults: { ...base, count: 6, sec: 45 },
+    modes: ['step'],
+  },
+  carte: {
+    id: 'carte',
+    label: 'Carte de France',
+    icon: '🗺️',
+    text: 'Une région, une ville ou un territoire d’outre-mer s’allume sur la carte : à vous de le nommer.',
+    competitive: true,
+    defaults: { ...base, count: 10, sec: 20 },
+    modes: ['step'],
+  },
+  survie: {
+    id: 'survie',
+    label: 'Mort subite',
+    icon: '💀',
+    text: 'Trois vies chacun : chaque erreur (ou absence de réponse) coûte une vie. Le dernier debout gagne.',
+    competitive: true,
+    defaults: { ...base, count: 20, sec: 20, lives: 3, speed: false },
+    modes: ['step'],
+  },
+  avantapres: {
+    id: 'avantapres',
+    label: 'Avant ou après ?',
+    icon: '⏳',
+    text: 'Deux événements historiques : le premier a-t-il eu lieu avant ou après le second ? Réflexes !',
+    competitive: true,
+    defaults: { ...base, count: 12, sec: 10 },
+    modes: ['step'],
+  },
+  tournoi: {
+    id: 'tournoi',
+    label: 'Tournoi',
+    icon: '🏟️',
+    text: 'Trois manches enchaînées : connaissances, chronologie, carte et vocabulaire. Le plus complet l’emporte.',
+    competitive: true,
+    defaults: { ...base, count: 12, sec: 25 },
     modes: ['step'],
   },
   daily: {

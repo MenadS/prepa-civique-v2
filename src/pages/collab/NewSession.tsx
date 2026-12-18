@@ -30,7 +30,9 @@ export function NewSession() {
         ? `${mode === 'race' ? 'Challenge immédiat' : 'Challenge différé'} · ${config.count} questions`
         : def.id === 'collective'
           ? `Préparation collective avec ${target}`
-          : `${def.label} · ${def.id === 'associer' ? `${config.count} manches` : `${config.count} questions`}`;
+          : def.id === 'tournoi'
+            ? 'Tournoi · 3 manches'
+            : `${def.label} · ${def.id === 'associer' ? `${config.count} manches` : def.id === 'frise' ? `${config.count} frises` : `${config.count} questions`}`;
     try {
       const { id, done } = createSession({ kind: def.id, mode, title, opponent, config });
       done.catch(() => setError('L’invitation n’a pas pu être envoyée. Vérifiez la connexion Internet puis réessayez.'));

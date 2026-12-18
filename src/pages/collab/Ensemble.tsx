@@ -9,7 +9,8 @@ import { Emblem, PresenceBadge } from '../../collab/ui';
 import { LoginCard } from './Login';
 import { useState } from 'react';
 
-const ORDER = ['challenge', 'battle', 'collective', 'vf', 'devine', 'associer', 'rapide'] as const;
+const ORDER = ['challenge', 'battle', 'collective', 'vf', 'devine', 'associer', 'rapide', 'tournoi', 'survie', 'frise', 'avantapres', 'carte'] as const;
+const NEW_GAMES: readonly string[] = ['tournoi', 'survie', 'frise', 'avantapres', 'carte'];
 
 export function Ensemble() {
   const me = useMe();
@@ -157,7 +158,10 @@ function Hub({ meId }: { meId: string }) {
               <span className="tile-icon" aria-hidden>
                 {KINDS[k].icon}
               </span>
-              <strong>{KINDS[k].label}</strong>
+              <strong>
+                {KINDS[k].label}
+                {NEW_GAMES.includes(k) && <span className="chip good tiny-chip">Nouveau</span>}
+              </strong>
               <span className="small muted">{KINDS[k].text}</span>
             </Link>
           ))}

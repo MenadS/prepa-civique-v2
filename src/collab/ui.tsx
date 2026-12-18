@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageRef } from '../components/ui';
+import { FranceMap, WorldMap } from '../components/FranceMap';
+import { CITIES } from '../data/geography';
+import { EVENT_BY_ID } from '../data/timeline';
 import { assoLeft, assoPages, assoRight, type Choice, type Item, type ItemView } from './content';
 import { PLAYER_BY_ID, shortOf } from './players';
 import { isOnline, serverNow, type PlayerState } from './presence';
@@ -145,7 +148,10 @@ export function ItemPlayer({
   marks?: Marks;
   proposal?: { choice: Choice; by: string } | null;
 }) {
-  if (item.t === 'asso') return <AssoPlayer item={item} chosen={chosen as number[] | null} reveal={reveal} disabled={disabled} onChoose={onChoose} />;
+  // Une réponse en liste (associer, frise) n’est prise en compte que si c’est bien une liste.
+  const list = Array.isArray(chosen) ? chosen : null;
+  if (item.t === 'asso') return <AssoPlayer item={item} chosen={list} reveal={reveal} disabled={disabled} onChoose={onChoose} />;
+  if (item.t === 'ordre') return <OrdrePlayer item={item} view={view} chosen={list} reveal={reveal} disabled={disabled} onChoose={onChoose} />;
   const correctValue = item.ans as number;
   return (
     <div className="qcm item-player">
@@ -154,6 +160,7 @@ export function ItemPlayer({
       </div>
       <div className="qcm-question">{view.prompt}</div>
       {view.sub && <div className="item-sub">{view.sub}</div>}
+      {item.t === 'carte' && <CarteFigure item={item} />}
       <div className={`choices ${item.t === 'vf' ? 'vf' : ''}`} role="group" aria-label="Propositions">
         {view.options.map((o, pos) => {
           let cls = 'choice';
@@ -206,6 +213,94 @@ export function Explanation({ view, correct }: { view: ItemView; correct?: boole
         )}
       </div>
       {view.question?.horsLivret && <div className="small muted" style={{ marginTop: 4 }}>{view.question.horsLivret}</div>}
+    </div>
+  );
+}
+
+/** Carte de France : le lieu à reconnaître est mis en couleur (noms masqués). */
+function CarteFigure({ item }: { item: Extract<Item, { t: 'carte' }> }) {
+  if (item.sub === 'om')
+    return (
+      <div className="carte-fig">
+        <WorldMap selected={item.ref} onSelect={() => undefined} quiz fill={{ [item.ref]: 'var(--accent)' }} />
+      </div>
+    );
+  const city = item.sub === 'ville' ? CITIES.filter((c) => c.id === item.ref) : [];
+  return (
+    <div className="carte-fig">
+      <FranceMap
+        view="villes"
+        quiz
+        cities={city}
+        cityFill={{ [item.ref]: 'var(--accent)' }}
+        regionFill={item.sub === 'region' || item.sub === 'chef' ? { [item.ref]: 'var(--accent)' } : undefined}
+        selected={item.sub === 'ville' ? { kind: 'city', id: item.ref } : null}
+      />
+    </div>
+  );
+}
+
+/** Frise express : toucher les événements du plus ancien au plus récent. */
+function OrdrePlayer({
+  item,
+  view,
+  chosen,
+  reveal,
+  disabled,
+  onChoose,
+}: {
+  item: Extract<Item, { t: 'ordre' }>;
+  view: ItemView;
+  chosen: number[] | null;
+  reveal: boolean;
+  disabled?: boolean;
+  onChoose: (c: Choice) => void;
+}) {
+  const [order, setOrder] = useState<number[]>([]);
+  useEffect(() => setOrder([]), [item]);
+  const shown = chosen ?? order;
+  const locked = disabled || reveal || chosen !== null;
+  function tap(pos: number) {
+    if (locked) return;
+    setOrder((o) => (o.includes(pos) ? o.filter((x) => x !== pos) : [...o, pos]));
+  }
+  return (
+    <div className="qcm item-player">
+      <div className="row">
+        <span className="chip">{view.kindLabel}</span>
+      </div>
+      <div className="qcm-question">{view.prompt}</div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Touchez les événements dans l’ordre : 1 = le plus ancien. Touchez à nouveau pour retirer.
+      </p>
+      <div className="ordre">
+        {item.ids.map((id, pos) => {
+          const rank = shown.indexOf(pos);
+          const right = reveal && rank >= 0 && item.ans[rank] === pos;
+          const wrong = reveal && !right;
+          const e = EVENT_BY_ID[id];
+          return (
+            <button key={id} className={`asso-cell ordre-cell ${rank >= 0 ? 'used' : ''} ${right ? 'correct' : ''} ${wrong ? 'wrong' : ''}`} disabled={locked} onClick={() => tap(pos)}>
+              <span className="asso-num">{rank >= 0 ? rank + 1 : '·'}</span>
+              <span className="grow">
+                {e?.title ?? id}
+                {reveal && <span className="tiny muted"> — {e?.date}</span>}
+              </span>
+              {reveal && <span className="asso-link">place {item.ans.indexOf(pos) + 1}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {!locked && (
+        <div className="row">
+          <button className="btn primary" disabled={order.length !== item.ids.length} onClick={() => onChoose(order)}>
+            Valider mon ordre
+          </button>
+          <button className="btn ghost small" onClick={() => setOrder([])}>
+            Effacer
+          </button>
+        </div>
+      )}
     </div>
   );
 }

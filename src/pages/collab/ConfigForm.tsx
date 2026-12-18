@@ -6,12 +6,17 @@ const COUNTS: Record<string, number[]> = {
   default: [5, 10, 15, 20],
   challenge: [5, 10, 20, 40],
   associer: [2, 3, 4, 6],
+  frise: [3, 6, 10],
+  survie: [10, 20, 30],
 };
 const SECS: Record<string, number[]> = {
   default: [10, 15, 20, 30],
   devine: [15, 25, 40],
   associer: [45, 75, 120],
   collective: [0, 30, 60, 120],
+  frise: [30, 45, 60],
+  avantapres: [5, 10, 15],
+  tournoi: [20, 25, 40],
 };
 const TOTALS = [120, 300, 600, 1200, 2700];
 
@@ -46,8 +51,10 @@ export function ConfigForm({
   const set = (patch: Partial<Config>) => onChange({ ...config, ...patch });
   const counts = COUNTS[kind] ?? COUNTS.default;
   const secs = SECS[kind] ?? SECS.default;
-  const usesThemes = kind !== 'devine' && kind !== 'associer';
-  const usesDifficulty = kind !== 'devine' && kind !== 'associer';
+  // Jeux sur la frise et la carte : contenus fixes (pas de thème ni de difficulté).
+  const fixedContent = kind === 'devine' || kind === 'associer' || kind === 'frise' || kind === 'carte' || kind === 'avantapres';
+  const usesThemes = !fixedContent;
+  const usesDifficulty = !fixedContent;
   return (
     <fieldset className="config-form stack" disabled={disabled}>
       {kind === 'challenge' && onMode && (
@@ -93,10 +100,22 @@ export function ConfigForm({
           </div>
         </div>
       )}
-      <div className="field">
-        <span>{kind === 'associer' ? 'Nombre de manches (4 paires chacune)' : 'Nombre de questions'}</span>
-        <Seg label="Nombre de questions" value={config.count} onChange={(v) => set({ count: v })} options={counts.map((n) => ({ v: n, l: String(n) }))} />
-      </div>
+      {kind === 'tournoi' ? (
+        <p className="small muted" style={{ margin: 0 }}>
+          3 manches de 4 questions : connaissances, chronologie (avant/après, frise), carte et vocabulaire.
+        </p>
+      ) : (
+        <div className="field">
+          <span>{kind === 'associer' ? 'Nombre de manches (4 paires chacune)' : kind === 'frise' ? 'Nombre de frises (4 événements chacune)' : 'Nombre de questions'}</span>
+          <Seg label="Nombre de questions" value={config.count} onChange={(v) => set({ count: v })} options={counts.map((n) => ({ v: n, l: String(n) }))} />
+        </div>
+      )}
+      {kind === 'survie' && (
+        <div className="field">
+          <span>Vies par joueur</span>
+          <Seg label="Vies" value={config.lives ?? 3} onChange={(v) => set({ lives: v })} options={[1, 3, 5].map((n) => ({ v: n, l: `${'❤️'.repeat(Math.min(n, 3))}${n > 3 ? ' ×' + n : ''}` }))} />
+        </div>
+      )}
       {mode === 'step' ? (
         <div className="field">
           <span>Temps par {kind === 'associer' ? 'manche' : 'question'}</span>
@@ -134,7 +153,7 @@ export function ConfigForm({
           />
         </div>
       )}
-      {kind !== 'collective' && kind !== 'rapide' && (
+      {kind !== 'collective' && kind !== 'rapide' && kind !== 'survie' && (
         <label className="check">
           <input type="checkbox" checked={config.speed} onChange={(e) => set({ speed: e.target.checked })} />
           <span>Points bonus de rapidité</span>
