@@ -38,7 +38,14 @@ function order(ids: string[]): string[] {
  * en tranches successives → aucun examen blanc ne partage de question avec un autre.
  */
 function buildFixedExams(): ExamSpec[] {
-  const shuffled = SLOTS.map((slot) => shuffle(poolOf(slot), rng(hash(slot.theme + slot.sub) ^ POOL_SEED)));
+  // Les examens blancs restent identiques d'une version à l'autre : ils ne puisent pas dans les questions
+  // ajoutées en 2.1 (source « fiche »), que l'on retrouve dans les examens aléatoires et l'entraînement.
+  const shuffled = SLOTS.map((slot) =>
+    shuffle(
+      poolOf(slot).filter((q) => q.source !== 'fiche'),
+      rng(hash(slot.theme + slot.sub) ^ POOL_SEED),
+    ),
+  );
   const count = Math.min(MAX_FIXED, ...SLOTS.map((s, i) => Math.floor(shuffled[i].length / s.quota)));
   return Array.from({ length: count }, (_, k) => ({
     id: `blanc-${k + 1}`,

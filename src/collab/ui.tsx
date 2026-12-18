@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PageRef } from '../components/ui';
+import { PageRef, SourceLink } from '../components/ui';
 import { FranceMap, WorldMap } from '../components/FranceMap';
 import { CITIES } from '../data/geography';
 import { EVENT_BY_ID } from '../data/timeline';
@@ -206,6 +206,7 @@ export function Explanation({ view, correct }: { view: ItemView; correct?: boole
       {view.explanation && <div style={{ marginTop: 4 }}>{view.explanation}</div>}
       <div className="row" style={{ marginTop: '0.5rem' }}>
         {view.pages && view.pages.length > 0 && <PageRef pages={view.pages} />}
+        <SourceLink source={view.question?.ref} />
         {view.chapter && (
           <Link className="chip" to={`/fiche/${view.chapter}`}>
             Revoir la fiche

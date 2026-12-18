@@ -37,6 +37,7 @@ export function SourcesPage() {
     off: QUESTIONS.filter((q) => q.source === 'officielle').length,
     livret: QUESTIONS.filter((q) => q.source === 'livret').length,
     situation: QUESTIONS.filter((q) => q.source === 'situation').length,
+    fiche: QUESTIONS.filter((q) => q.source === 'fiche').length,
   };
 
   return (
@@ -85,6 +86,13 @@ export function SourcesPage() {
           <li>Chaque fiche, notion, question et événement indique la ou les pages du Livret correspondantes (chip « 📖 Livret p. … »).</li>
           <li>Aucune réponse n’est inventée : lorsqu’un point n’est pas traité dans le Livret, la source officielle complémentaire est signalée.</li>
           <li>Les mises en situation appliquent des règles énoncées dans le Livret à des cas concrets de la vie quotidienne.</li>
+          <li>
+            Version 2.1 : {counts.fiche} questions supplémentaires construites à partir des fiches officielles du site{' '}
+            <a href="https://formation-civique.interieur.gouv.fr" target="_blank" rel="noopener noreferrer">
+              formation-civique.interieur.gouv.fr
+            </a>{' '}
+            (Ministère de l’Intérieur), consulté le 18/12/2026. Chaque correction donne le lien de la fiche d’origine (chip « 🔗 Source »).
+          </li>
         </ul>
         <div className="grid cols-4" style={{ marginTop: '1rem' }}>
           <div className="stat">
@@ -99,7 +107,7 @@ export function SourcesPage() {
             <span className="label">Questions</span>
             <span className="value">{QUESTIONS.length}</span>
             <span className="delta">
-              {counts.off} officielles · {counts.livret} du Livret · {counts.situation} situations
+              {counts.off} officielles · {counts.livret} du Livret · {counts.situation} situations · {counts.fiche} des fiches officielles en ligne
             </span>
           </div>
           <div className="stat">

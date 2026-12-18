@@ -5,7 +5,7 @@ import { QUESTION_BY_ID } from '../data/questions';
 import type { Question } from '../data/types';
 import { choiceOrder } from '../lib/random';
 import { actions } from '../lib/store';
-import { HorsLivret, PageRef, ProgressLine, ThemeChip } from './ui';
+import { HorsLivret, PageRef, ProgressLine, SourceLink, ThemeChip } from './ui';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -17,6 +17,12 @@ export function SourceChip({ q }: { q: Question }) {
       </span>
     );
   if (q.source === 'situation') return <span className="chip">Mise en situation</span>;
+  if (q.source === 'fiche')
+    return (
+      <span className="chip off" title="Question tirée des fiches officielles formation-civique.interieur.gouv.fr">
+        {q.type === 'situation' ? 'Mise en situation · fiche officielle' : 'Fiche officielle'}
+      </span>
+    );
   return <span className="chip">D’après le Livret</span>;
 }
 
@@ -78,6 +84,7 @@ export function QuestionCard({
           <strong>{chosen === 0 ? 'Bonne réponse !' : 'Ce n’est pas la bonne réponse.'}</strong> {question.explanation}
           <div className="row" style={{ marginTop: '0.5rem' }}>
             <PageRef pages={question.pages} />
+            <SourceLink source={question.ref} />
             {chapter && (
               <Link className="chip" to={`/fiche/${chapter.id}`}>
                 Revoir la fiche « {chapter.title} »
@@ -136,6 +143,7 @@ export function QuizRunner({
                   </div>
                   <div className="row" style={{ marginTop: 4 }}>
                     <PageRef pages={q.pages} />
+                    <SourceLink source={q.ref} />
                     <Link className="chip" to={`/fiche/${q.chapter}`}>
                       Fiche
                     </Link>

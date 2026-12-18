@@ -26,10 +26,39 @@ describe('banque de questions', () => {
       expect(q.explanation.trim().length, q.id).toBeGreaterThan(10);
     }
   });
-  it('références de pages valides (1 à 83)', () => {
+  it('références de pages valides (1 à 83), ou source officielle en ligne', () => {
     for (const q of QUESTIONS) {
+      if (q.source === 'fiche') {
+        expect(q.pages, q.id).toHaveLength(0);
+        expect(q.ref?.url, q.id).toMatch(/^https:\/\/formation-civique\.interieur\.gouv\.fr\/fiches-par-thematiques\/[^\s]+\/$/);
+        expect(q.ref?.title.trim().length, q.id).toBeGreaterThan(3);
+        expect(q.ref?.consulted, q.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        continue;
+      }
+      expect(q.ref, q.id).toBeUndefined();
       expect(q.pages.length, q.id).toBeGreaterThan(0);
       q.pages.forEach((p) => expect(p >= 1 && p <= PAGES, q.id).toBe(true));
+    }
+  });
+  it('au moins 200 questions sourcées sur les fiches officielles, réparties sur les 5 thèmes', () => {
+    const fiches = QUESTIONS.filter((q) => q.source === 'fiche');
+    expect(fiches.length).toBeGreaterThanOrEqual(200);
+    for (const t of THEMES) expect(fiches.filter((q) => q.theme === t.id).length, t.id).toBeGreaterThanOrEqual(30);
+    expect(fiches.filter((q) => q.type === 'situation').length).toBeGreaterThanOrEqual(6);
+  });
+  it('aucune question en double (texte normalisé)', () => {
+    const norm = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    const seen = new Map<string, string>();
+    for (const q of QUESTIONS) {
+      const k = norm(q.question);
+      expect(seen.get(k), `${q.id} = ${seen.get(k)}`).toBeUndefined();
+      seen.set(k, q.id);
     }
   });
   it('chapitre et sous-thème existants', () => {

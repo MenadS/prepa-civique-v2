@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { THEME_BY_ID } from '../data/themes';
-import type { RetenirKind, ThemeId } from '../data/types';
+import type { RetenirKind, SourceRef, ThemeId } from '../data/types';
 
 export function PageRef({ pages }: { pages: number[] | number }) {
   const list = Array.isArray(pages) ? pages : [pages];
@@ -17,6 +17,21 @@ export function PageRange({ range }: { range: [number, number] }) {
   return (
     <span className="chip page" title="Pages du Livret du citoyen (édition 2026)">
       📖 Livret p. {range[0] === range[1] ? range[0] : `${range[0]} à ${range[1]}`}
+    </span>
+  );
+}
+
+/** Source officielle en ligne d'une question : nom de la page, lien et date de consultation. */
+export function SourceLink({ source }: { source?: SourceRef }) {
+  if (!source) return null;
+  const [y, m, d] = source.consulted.split('-');
+  return (
+    <span className="chip page src-ref" title="Fiche officielle du Ministère de l’Intérieur">
+      🔗 Source :{' '}
+      <a href={source.url} target="_blank" rel="noopener noreferrer">
+        {source.title}
+      </a>{' '}
+      · formation-civique.interieur.gouv.fr · consulté le {d}/{m}/{y}
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { MeterList } from '../components/charts';
-import { HorsLivret, PageHead, PageRef, ThemeChip } from '../components/ui';
+import { HorsLivret, PageHead, PageRef, SourceLink, ThemeChip } from '../components/ui';
 import { CHAPTER_BY_ID } from '../data/chapters';
 import { QUESTION_BY_ID } from '../data/questions';
 import { EXAM_RULES, THEMES, THEME_BY_ID, subThemeLabel } from '../data/themes';
@@ -183,6 +183,7 @@ export function ExamResultPage() {
                 <div className="small muted">{q.explanation}</div>
                 <div className="row" style={{ marginTop: 4 }}>
                   <PageRef pages={q.pages} />
+                  <SourceLink source={q.ref} />
                   <Link className="chip" to={`/fiche/${q.chapter}`}>
                     Fiche : {CHAPTER_BY_ID[q.chapter]?.title}
                   </Link>

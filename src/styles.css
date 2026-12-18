@@ -2907,3 +2907,15 @@ select {
   margin-left: 0.4rem;
   vertical-align: middle;
 }
+
+/* 2.1 : lien vers la fiche officielle d'où vient une question. */
+.chip.src-ref {
+  white-space: normal;
+  max-width: 100%;
+  line-height: 1.35;
+}
+.chip.src-ref a {
+  color: inherit;
+  text-decoration: underline;
+  word-break: break-word;
+}

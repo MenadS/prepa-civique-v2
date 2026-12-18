@@ -61,7 +61,15 @@ export interface Chapter {
   links?: ChapterLinks;
 }
 
-export type QuestionSource = 'officielle' | 'livret' | 'situation';
+export type QuestionSource = 'officielle' | 'livret' | 'situation' | 'fiche';
+
+/** Source en ligne officielle d'une question (fiches « Formation civique » du Ministère de l'Intérieur). */
+export interface SourceRef {
+  title: string;
+  url: string;
+  /** Date de consultation, au format AAAA-MM-JJ. */
+  consulted: string;
+}
 
 export interface Question {
   id: string;
@@ -79,6 +87,8 @@ export interface Question {
   officialNo?: number;
   /** Information non développée dans le Livret : référence officielle complémentaire. */
   horsLivret?: string;
+  /** Pour source 'fiche' : la page officielle d'où vient l'information. */
+  ref?: SourceRef;
 }
 
 export interface Period {
