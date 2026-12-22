@@ -9,6 +9,8 @@ La version 2 reprend **toute** la première application (fiches, QCM, flashcards
 
 Les deux versions sont indépendantes : chacune garde sa propre progression et peut être installée à côté de l’autre.
 
+> **Version 3.0** (même adresse) : l’espace « Réviser ensemble » (cours par thème, séances à deux ou sur un seul écran, examens blancs à deux, jeux coopératifs, progression par thème) est décrit dans [V3-GUIDE.md](V3-GUIDE.md). Tout ce qui suit reste valable.
+
 ---
 
 ## 1. Installer la V2

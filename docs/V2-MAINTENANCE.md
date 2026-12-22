@@ -42,6 +42,11 @@ src/
     notify.ts        son, vibration, notification système
     InviteCenter.tsx bandeau d’invitation visible sur toutes les pages
     ui.tsx           emblèmes OA/JSK (dessins originaux), chrono, lecteur de question…
+    v3content.ts     (3.0) composition des séances, examens à deux et jeux coopératifs (pur, testé)
+    v3.ts            (3.0) création des séances, données déposées en salle d’attente, résumé partagé
+    duoStats.ts      (3.0) progression du duo (parties à deux lues une fois, gardées sur l’appareil)
+  pages/collab/    (3.0) Reviser (espace « Réviser ensemble »), NewV3 (création), V3Session (écrans
+                   des séances), V3Fields (réglages), DuoProgress + progressView (progression par thème)
 firestore.rules    règles de sécurité (V1 + V2) : c’est le « serveur » de l’application
 tests/rules.test.ts  tests des règles (émulateur Firestore)
 tests/e2e/         tests de bout en bout à deux joueurs (Playwright + émulateurs)
@@ -116,8 +121,10 @@ VITE_FIREBASE_EMULATOR=127.0.0.1 npm run dev
 
 | Commande | Ce qui est vérifié |
 |---|---|
-| `npm test` | données pédagogiques, sources des questions 2.1 (lien officiel valide, aucun doublon, au moins 200 questions sourcées), synchronisation V1, génération des questions des jeux, calcul des scores et badges (49 tests) |
-| `npm run test:rules` | règles de sécurité Firestore sur l’émulateur (19 scénarios : accès, invitations, réponses, délais, triche) |
+| `npm test` | données pédagogiques, sources des questions 2.1 (lien officiel valide, aucun doublon, au moins 200 questions sourcées), synchronisation V1, génération des questions des jeux, calcul des scores et badges ; (3.0) composition des examens (28 + 12, sans doublon, examens officiels, erreurs des deux joueurs, points faibles), séances par thème, progression par thème (71 tests) |
+| `npm run test:rules` | règles de sécurité Firestore sur l’émulateur (19 scénarios : accès, invitations, réponses, délais, triche) ; (3.0) `tests/rules-v3.test.ts` : les séances 3.0 passent avec les règles publiées, **sans les modifier** (12 scénarios) |
+| `tests/e2e/v3.cjs` | (3.0) à deux : révision avec lecture de la fiche (coupure réseau, réseau lent), réponse commune, un seul écran (jamais une invitation), progression identique sur les deux appareils, examen sur les erreurs des deux joueurs, examen en réponse commune, objectif commun, chaîne, rattrapage, aucun débordement de la page sur iPhone |
+| `tests/e2e/v3-webkit.cjs` | (3.0) les mêmes séances avec OA dans **WebKit** (moteur de Safari) contre Chrome Android ralenti ou un second WebKit |
 | `npm run test:e2e` | avec `npm run emulators` lancé à côté : deux navigateurs (iPhone et Android simulés) jouent réellement ensemble — Quiz Battle, challenge immédiat avec coupure réseau, challenge différé, préparation collective, « Qui répond le plus vite ? », défi du jour, puis non-régression de toutes les pages V1 (clair, sombre, 8 thèmes, ordinateur, petit écran). Nécessite Playwright et Chromium. |
 | `tests/e2e/duo.cjs` | (2.1) une partie à deux en conditions difficiles : `node duo.cjs <dist> <captures> "iPhone 13" "Pixel 7" <latence ms> <décalage d’horloge ms> <coupure 0/1> <envoi lent ms>` |
 | `tests/e2e/games21.cjs` | (2.1) les cinq nouveaux jeux joués à deux (inclus dans `npm run test:e2e`) |
@@ -169,3 +176,39 @@ Les parties restent des duels : à la création d’un challenge, on choisit l�
 Ils sont partagés avec la V1 (`src/data/`). Toute question ajoutée doit garder sa référence de page du Livret ; les tests `src/data/data.test.ts` vérifient la cohérence.
 
 Questions de la version 2.1 (`src/data/questions/fiches/`) : une ligne par question, `[id, sous-thème, chapitre, question, [bonne réponse, 3 autres], explication, page]`. `page` est le dernier segment de l’adresse de la fiche sur formation-civique.interieur.gouv.fr. `sources.ts` associe chaque page à son titre et à son adresse complète ; la date de consultation est dans `build.ts` (`FICHE_CONSULTED`). Les identifiants `g…` sont des mises en situation (thèmes « principes et valeurs » et « droits et devoirs » seulement, comme à l’examen). Ces questions ne sont pas utilisées dans les examens blancs fixes, qui restent identiques d’une version à l’autre ; elles entrent dans les examens aléatoires, l’entraînement, la révision du jour, les fiches de cours et les jeux.
+
+## 8. Version 3.0 « Réviser ensemble »
+
+### 8.1 Principe : aucune modification de Firebase
+La 3.0 fonctionne avec **les règles publiées de la 2.1, sans les changer** (empreinte SHA-256 de `firestore.rules` : `cd465c58…ebc4`), les mêmes comptes et la même structure de données. Chaque séance 3.0 est enregistrée comme un type de partie que les règles acceptent déjà, avec le vrai type dans `config.game` (même méthode que les jeux 2.1) :
+
+| Séance 3.0 | Enregistrée comme | Mode | Réponses |
+|---|---|---|---|
+| Révision, rattrapage (deux téléphones) | `collective` | `step` | chacun (`solo`) ou commune (`together`) |
+| Objectif commun | `collective` | `step` | chacun |
+| Chaîne de révision | `collective` | `step` | commune, donnée par le joueur dont c’est le tour (`by`) |
+| Examen en direct | `challenge` | `race` (45 min contrôlées par le serveur) | chacun |
+| Examen en différé | `challenge` | `async` | chacun |
+| Examen en réponse commune | `collective` | `step` | commune |
+| Tout « sur un seul écran » | `collective` | `async`, statut laissé à `invited`, `config.screen = true` | commune, partie (`runs/`) du seul compte connecté |
+
+Nouveaux champs de `config` (libres pour les règles) : `game`, `deliver`, `screen`, `chapters`, `qtypes`, `order`, `fiche`, `exam`, `examId`, `who`, `refs`, `target`, `round`, `pref`.
+
+- **Lecture de la fiche** : élément `{ t: 'fiche', ref: <chapitre>, ans: 0 }` ; « J’ai lu » = réponse 0. Exclu du score (`scoring.ts`). Impose un temps par question nul (sinon la règle de délai refuserait la lecture).
+- **Données de chacun pour composer la séance** : `config.pref.<joueur> = { n, seen, err }` (questions vues et erreurs en bits, base 64, ~120 caractères). L’hôte dépose les siennes à la création, l’invité dans la salle d’attente (modification de `config` autorisée en salle d’attente). Les questions sont composées **au départ**, de façon déterministe (graine = identifiant de la séance). Différé et un seul écran : composées à la création, avec l’historique à deux pour l’autre joueur.
+- **Jamais 0 question** : sans erreur connue ou avec un périmètre vide, `v3Items` complète au hasard (la règle de départ exige au moins une question).
+- **Un seul écran** : jamais une invitation (filtré dans `InviteCenter.tsx` et `Ensemble.tsx`). Expire après max(3 h, durée + 30 min) ; l’un ou l’autre la clôt ensuite. Le bilan est visible dès que la partie du compte connecté est finie.
+- **Progression du duo** (`duoStats.ts`) : réponses des parties terminées lues **une seule fois**, puis gardées sur l’appareil (`prepa-civique-v3:duo:<joueur>`). Offre gratuite : quelques dizaines de lectures par partie, une fois.
+- **Progression solo de l’autre joueur** : privée selon les règles (`players/<id>/private`). Au début d’une séance à deux téléphones, chaque appareil envoie un message de séance `§P3{…}` (pourcentages par thème et chapitre, < 500 caractères), masqué dans la discussion. Désactivable : Profil → « Progression partagée ».
+- **Progression personnelle** : les réponses des séances 3.0 sont ajoutées une seule fois à la progression du joueur (`prepa-civique-v3:recorded:<joueur>`).
+
+### 8.2 Correctifs d’affichage inclus
+- Grille des séances en direct (`.lobby-grid`) : `minmax(0, 1fr)` ; avant, une ligne longue pouvait élargir la page au-delà de l’écran de l’iPhone (la page glissait de côté). Profite aussi à la Préparation collective.
+- Formulaires (`fieldset.config-form`) : `min-width: 0` ; un long nom de chapitre faisait déborder la page de 11 px sur un iPhone de 390 px.
+
+### 8.3 Ajouter un mode 3.0
+1. `src/collab/content.ts` : ajouter l’identifiant à `V3Kind`.
+2. `src/collab/kinds.ts` : entrée dans `KINDS` (réglages par défaut).
+3. `src/collab/v3content.ts` : composition dans `itemsOf`, enregistrement dans `storedOf` (seulement des types et modes déjà acceptés par les règles).
+4. `src/pages/collab/V3Session.tsx` : écran de jeu dans `V3Body`, titre du bilan dans `V3Results`.
+5. Tests : `src/collab/v3.test.ts`, `tests/rules-v3.test.ts`, `tests/e2e/v3.cjs`.

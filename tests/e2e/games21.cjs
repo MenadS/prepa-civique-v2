@@ -46,8 +46,9 @@ async function answer(p, nth) {
         await Promise.race([oa.getByText(tag).first().waitFor({ timeout: 40000 }), oa.getByRole('heading', { name: 'Résultats' }).waitFor({ timeout: 40000 })]);
         if (await done(oa)) break;
         await jsk.getByText(tag).first().waitFor({ timeout: 40000 });
-        const t1 = (await oa.locator('.item-player').first().innerText()).split('\n').slice(0, 3).join('|');
-        const t2 = (await jsk.locator('.item-player').first().innerText()).split('\n').slice(0, 3).join('|');
+        // Énoncé seulement (type + question) : un joueur éliminé (Mort subite) voit déjà la correction des propositions.
+        const t1 = (await oa.locator('.item-player').first().innerText()).split('\n').slice(0, 2).join('|');
+        const t2 = (await jsk.locator('.item-player').first().innerText()).split('\n').slice(0, 2).join('|');
         if (t1 !== t2) { sameQ = false; console.log('   ≠', t1, '//', t2); }
         if (q === 1 && g.k === 'carte') await L.shot(oa, `g21-carte-oa`);
         if (q === 1 && g.k === 'frise') await L.shot(jsk, `g21-frise-jsk`);

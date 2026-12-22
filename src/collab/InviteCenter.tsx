@@ -24,7 +24,8 @@ export function InviteCenter() {
   }
   const meId = me?.id;
   const fresh = (t: number | null) => t !== null && Date.now() - t < 2 * 86400000;
-  const invites = meId ? list.filter((s) => s.status === 'invited' && s.host !== meId && fresh(s.createdAt)) : [];
+  // 3.0 : une séance « un seul écran » se joue sur l’appareil de l’autre joueur : ce n’est pas une invitation.
+  const invites = meId ? list.filter((s) => s.status === 'invited' && s.host !== meId && fresh(s.createdAt) && !s.config.screen) : [];
   const waiting = meId ? list.filter((s) => s.status === 'lobby' && !s.ready[meId] && s.players.some((p) => p !== meId && s.ready[p])) : [];
 
   useEffect(() => {

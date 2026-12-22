@@ -4,6 +4,7 @@ import { db } from './firebase';
 import { PLAYERS } from './players';
 import { computeResult, standings, type SessionResult, type Standings } from './scoring';
 import { getSessions, subscribeSessions, toAnswer, toRun, type Session } from './sessions';
+import { noteDuo } from './duoStats';
 
 // Résultats des sessions terminées : calculés une fois à partir des réponses du serveur, puis gardés sur l’appareil.
 const keyOf = (me: string) => `prepa-civique-v2:results:${me}`;
@@ -34,9 +35,12 @@ export async function loadResult(s: Session): Promise<SessionResult> {
     getDocsFromServer(collection(db, 'sessions', s.id, 'answers')),
     getDocsFromServer(collection(db, 'sessions', s.id, 'runs')),
   ]);
+  const list = answers.docs.map((d) => toAnswer(d.id, d.data()));
+  // 3.0 : les mêmes réponses servent à la progression du duo (pas de seconde lecture).
+  noteDuo(s, list);
   return computeResult(
     s,
-    answers.docs.map((d) => toAnswer(d.id, d.data())),
+    list,
     Object.fromEntries(runs.docs.map((d) => [d.id, toRun(d.data())])),
   );
 }

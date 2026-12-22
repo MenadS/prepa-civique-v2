@@ -1,7 +1,7 @@
 {
   "name": "examen-civique",
   "private": true,
-  "version": "2.1.0",
+  "version": "3.0.0",
   "type": "module",
   "description": "Compagnon de préparation à l'examen civique (naturalisation) construit à partir du Livret du citoyen 2026",
   "scripts": {

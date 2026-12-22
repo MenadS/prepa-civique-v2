@@ -22,6 +22,9 @@ import { SessionPage } from './pages/collab/SessionPage';
 import { Scoreboard } from './pages/collab/Scoreboard';
 import { Profile } from './pages/collab/Profile';
 import { Games, SoloGame } from './pages/collab/Games';
+import { Reviser } from './pages/collab/Reviser';
+import { NewV3 } from './pages/collab/NewV3';
+import { DuoProgress } from './pages/collab/DuoProgress';
 
 export function App() {
   return (
@@ -38,6 +41,9 @@ export function App() {
           <Route path="ensemble/nouveau/:kind" element={<NewSession />} />
           <Route path="ensemble/session/:id" element={<SessionPage />} />
           <Route path="ensemble/tableau" element={<Scoreboard />} />
+          <Route path="ensemble/reviser" element={<Reviser />} />
+          <Route path="ensemble/v3/:kind" element={<NewV3 />} />
+          <Route path="ensemble/progression" element={<DuoProgress />} />
           <Route path="profil" element={<Profile />} />
           <Route path="jeux" element={<Games />} />
           <Route path="jeux/:kind" element={<SoloGame />} />

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMe } from '../../collab/auth';
-import { TOURNOI_ROUNDS, sameChoice, viewOf, type Choice } from '../../collab/content';
+import { TOURNOI_ROUNDS, isV3Kind, sameChoice, viewOf, type Choice } from '../../collab/content';
+import { isSummaryMessage, v3Summary } from '../../collab/v3content';
+import { V3Body } from './V3Session';
 import { KINDS } from '../../collab/kinds';
 import { PLAYER_BY_ID, shortOf } from '../../collab/players';
 import { isOnline, serverNow, useActivity, usePlayers } from '../../collab/presence';
@@ -49,7 +51,7 @@ const FALLBACK_MS = 1200;
 const LEAD_MS = 1500;
 
 /** Exécute une action et garde un message d’erreur lisible en cas d’échec (au lieu de l’ignorer). */
-function useAction(): [string | null, (f: () => Promise<unknown>) => void] {
+export function useAction(): [string | null, (f: () => Promise<unknown>) => void] {
   const [err, setErr] = useState<string | null>(null);
   return [
     err,
@@ -62,7 +64,7 @@ function useAction(): [string | null, (f: () => Promise<unknown>) => void] {
     },
   ];
 }
-function ActionError({ err }: { err: string | null }) {
+export function ActionError({ err }: { err: string | null }) {
   return err ? (
     <div className="callout warn small" role="alert">
       {err}
@@ -101,7 +103,10 @@ export function SessionPage() {
   const def = KINDS[s.kind];
   const partner = s.players.find((p) => p !== me.id)!;
   let body: React.ReactNode;
-  if (s.status === 'finished') body = <Results s={s} answers={answers} runs={runs} meId={me.id} />;
+  // 3.0 « Réviser ensemble » : écrans propres (les modes existants ci-dessous sont inchangés).
+  if (isV3Kind(s.kind) && s.status !== 'declined' && s.status !== 'cancelled')
+    body = <V3Body s={s} answers={answers} runs={runs} runsLoaded={runsLoaded} meId={me.id} />;
+  else if (s.status === 'finished') body = <Results s={s} answers={answers} runs={runs} meId={me.id} />;
   else if (s.status === 'declined' || s.status === 'cancelled')
     body = (
       <div className="card stack">
@@ -121,7 +126,8 @@ export function SessionPage() {
   return (
     <div className="stack session-page">
       <div className="breadcrumb">
-        <Link to="/ensemble">Mode collaboratif</Link> › {def.label}
+        <Link to="/ensemble">Mode collaboratif</Link> › {isV3Kind(s.kind) && <><Link to="/ensemble/reviser">Réviser ensemble</Link> › </>}
+        {def.label}
       </div>
       <header className="session-head">
         <h1>
@@ -140,7 +146,7 @@ export function SessionPage() {
 
 /* ——— Invitation ——— */
 
-function Waiting({ s, partner }: { s: Session; partner: string }) {
+export function Waiting({ s, partner }: { s: Session; partner: string }) {
   const players = usePlayers();
   const [err, act] = useAction();
   return (
@@ -160,7 +166,7 @@ function Waiting({ s, partner }: { s: Session; partner: string }) {
   );
 }
 
-function Invitation({ s }: { s: Session }) {
+export function Invitation({ s }: { s: Session }) {
   const def = KINDS[s.kind];
   const [err, act] = useAction();
   return (
@@ -183,8 +189,9 @@ function Invitation({ s }: { s: Session }) {
   );
 }
 
-function ConfigSummary({ s }: { s: Session }) {
+export function ConfigSummary({ s }: { s: Session }) {
   const c = s.config;
+  if (isV3Kind(s.kind)) return <p className="muted small" style={{ margin: 0 }}>{v3Summary(s.kind, c, s.items.length)}</p>;
   const parts: string[] = [];
   if (s.kind === 'associer') parts.push(`${c.count} manches`);
   else if (s.kind === 'frise') parts.push(`${s.items.length || c.count} frises`);
@@ -277,7 +284,7 @@ function marksFor(answers: Answer[], i: number): Marks {
   return m;
 }
 
-function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: string }) {
+export function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: string }) {
   const now = useNow();
   const players = usePlayers();
   const i = s.current;
@@ -417,7 +424,8 @@ function StepPlay({ s, answers, meId }: { s: Session; answers: Answer[]; meId: s
         {bothOut && <div className="callout small">💀 Les deux joueurs sont éliminés : fin de la partie…</div>}
         <div className="row between small muted">
           <span>
-            Question {i + 1} / {s.items.length}
+            {/* 3.0 : une étape « lecture de la fiche » n’est pas une question. */}
+            Question {s.items.slice(0, i + 1).filter((it) => it.t !== 'fiche').length} / {s.items.filter((it) => it.t !== 'fiche').length}
           </span>
           {collective && together && <span>🤝 Réponse commune</span>}
         </div>
@@ -642,7 +650,7 @@ function RunQuestion({ s, i, onLate }: { s: Session; i: number; onLate: () => vo
  * Réponses et parties lues directement sur le serveur (et non seulement via l’écoute en temps réel),
  * pour que le bilan final soit complet et identique sur les deux appareils. Nouvel essai si le réseau manque.
  */
-function useServerCheck(id: string) {
+export function useServerCheck(id: string) {
   const [data, setData] = useState<{ answers: Answer[]; runs: Record<string, Run> } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -809,8 +817,11 @@ export function ResultTable({ result, s }: { result: SessionResult; s: Session }
 
 /* ——— Discussion ——— */
 
-function Chat({ s, meId }: { s: Session; meId: string }) {
-  const messages = useMessages(s.id);
+export function Chat({ s, meId }: { s: Session; meId: string }) {
+  // 3.0 : les résumés de progression partagés ne sont pas des messages de discussion.
+  const all = useMessages(s.id);
+  const messages = all.filter((m) => !isSummaryMessage(m.text));
+  const shared = [...new Set(all.filter((m) => isSummaryMessage(m.text)).map((m) => m.p))];
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -828,6 +839,11 @@ function Chat({ s, meId }: { s: Session; meId: string }) {
       <h3 style={{ margin: 0 }}>💬 Discussion</h3>
       <div className="chat-list" aria-live="polite">
         {messages.length === 0 && <p className="tiny muted">Échangez vos raisonnements ici.</p>}
+        {shared.map((p) => (
+          <p key={p} className="tiny muted" style={{ margin: 0 }}>
+            📊 {p === meId ? 'Vous avez' : `${shortOf(p)} a`} partagé un résumé de progression (visible dans « Progression par thème »).
+          </p>
+        ))}
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.p === meId ? 'mine' : ''} t-${m.p}`}>
             <span className="msg-who">{shortOf(m.p)}</span>

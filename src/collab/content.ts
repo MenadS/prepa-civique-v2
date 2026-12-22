@@ -1,6 +1,6 @@
 // Contenus des jeux de la V2, tirés UNIQUEMENT des contenus vérifiés de l’application
 // (questions officielles et du Livret, définitions « À retenir », frise chronologique) : rien n’est inventé.
-import { FLASHCARDS, type Flashcard } from '../data/chapters';
+import { CHAPTER_BY_ID, FLASHCARDS, type Flashcard } from '../data/chapters';
 import { QUESTIONS, QUESTION_BY_ID } from '../data/questions';
 import { CITIES, REGIONS, REGION_BY_ID, TERRITORIES } from '../data/geography';
 import { EVENTS, EVENT_BY_ID } from '../data/timeline';
@@ -16,7 +16,14 @@ export type StoredKind = 'challenge' | 'battle' | 'collective' | 'vf' | 'devine'
 export type GameKind = 'frise' | 'carte' | 'survie' | 'avantapres' | 'tournoi';
 export const GAME_KINDS: GameKind[] = ['frise', 'carte', 'survie', 'avantapres', 'tournoi'];
 export const isGameKind = (k: unknown): k is GameKind => typeof k === 'string' && (GAME_KINDS as string[]).includes(k);
-export type Kind = StoredKind | GameKind;
+/**
+ * Modes ajoutés en 3.0 (« Réviser ensemble ») : enregistrés comme Préparation collective ou Challenge
+ * (types acceptés par les règles publiées), avec le mode dans `config.game`.
+ */
+export type V3Kind = 'revision' | 'examen' | 'objectif' | 'rattrapage' | 'chaine';
+export const V3_KINDS: V3Kind[] = ['revision', 'examen', 'objectif', 'rattrapage', 'chaine'];
+export const isV3Kind = (k: unknown): k is V3Kind => typeof k === 'string' && (V3_KINDS as string[]).includes(k);
+export type Kind = StoredKind | GameKind | V3Kind;
 export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'mixte';
 
 /** Une question d’une session. `ans` = bonne réponse attendue (vérifiée par les règles du serveur). */
@@ -30,7 +37,9 @@ export type Item =
   /** Avant ou après : l’événement a a-t-il eu lieu avant (0) ou après (1) l’événement b ? */
   | { t: 'aa'; a: string; b: string; ans: number }
   /** Carte de France : lieu mis en évidence sur la carte, 4 noms proposés. */
-  | { t: 'carte'; sub: CarteSub; ref: string; opts: string[]; ans: number };
+  | { t: 'carte'; sub: CarteSub; ref: string; opts: string[]; ans: number }
+  /** 3.0 : lecture de l’essentiel d’une fiche (ref = chapitre) ; « J’ai lu » enregistre la réponse 0. */
+  | { t: 'fiche'; ref: string; ans: number };
 
 export type CarteSub = 'region' | 'chef' | 'ville' | 'om';
 
@@ -307,6 +316,18 @@ function maskTerm(text: string, term: string): string {
 }
 
 export function viewOf(item: Item): ItemView {
+  if (item.t === 'fiche') {
+    const c = CHAPTER_BY_ID[item.ref];
+    return {
+      kindLabel: 'Lecture de la fiche',
+      prompt: c ? `Fiche : ${c.title}` : 'Fiche',
+      sub: 'L’essentiel à retenir, lu ensemble avant les questions.',
+      options: [],
+      answer: 'Fiche lue',
+      pages: c ? [c.pages[0]] : [],
+      chapter: item.ref,
+    };
+  }
   if (item.t === 'qcm') {
     const q = QUESTION_BY_ID[item.ref];
     return {
@@ -441,6 +462,8 @@ export function sameChoice(a: Choice | null | undefined, b: Choice): boolean {
 
 /** Nombre de bonnes associations (crédit partiel) ou 1/0 pour une question simple. */
 export function partCorrect(item: Item, choice: Choice | null | undefined): number {
+  // Une fiche lue n’est pas une question : elle ne compte jamais dans les points.
+  if (item.t === 'fiche') return 0;
   if (item.t === 'asso' || item.t === 'ordre') {
     if (!Array.isArray(choice)) return 0;
     return item.ans.reduce((n, a, i) => n + (choice[i] === a ? 1 : 0), 0) / item.ans.length;

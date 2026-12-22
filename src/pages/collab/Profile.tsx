@@ -9,6 +9,34 @@ import { actions, getState, readStored } from '../../lib/store';
 import { mergeStates, pickSyncable } from '../../lib/sync';
 import { UI_THEMES, setTheme, useTheme, type ThemeDef } from '../../lib/theme';
 import { notificationState, requestNotifications } from '../../collab/notify';
+import { setShareEnabled, shareEnabled } from '../../collab/v3';
+import { othersOf, shortOf } from '../../collab/players';
+
+/** 3.0 : partage (ou non) d’un court résumé de la progression solo au début des séances « Réviser ensemble ». */
+function ShareCard({ meId }: { meId: string }) {
+  const [on, setOn] = useState(() => shareEnabled(meId));
+  const partner = othersOf(meId)[0]?.id;
+  return (
+    <section className="card stack">
+      <h2 style={{ margin: 0 }}>📊 Progression partagée</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setShareEnabled(meId, e.target.checked);
+            setOn(e.target.checked);
+          }}
+        />
+        <span>Partager avec {partner ? shortOf(partner) : 'mon partenaire'} un résumé de ma progression solo</span>
+      </label>
+      <p className="tiny muted" style={{ margin: 0 }}>
+        Au début de chaque séance « Réviser ensemble », un court résumé par thème et par chapitre (pourcentages seulement) est envoyé dans la séance. Votre progression
+        détaillée reste privée. Réglage propre à cet appareil.
+      </p>
+    </section>
+  );
+}
 
 export function Profile() {
   const me = useMe();
@@ -16,12 +44,13 @@ export function Profile() {
   return (
     <div className="stack narrow">
       <header className="page-head">
-        <div className="eyebrow">Version 2.1 – Collaborative Edition</div>
+        <div className="eyebrow">Version 3.0 – Collaborative Edition</div>
         <h1>Profil et thème</h1>
         <p>{me ? `Connecté en tant que ${me.def.label}. Le thème choisi ici ne change que l’affichage de ce joueur.` : 'Le thème choisi ici s’applique tant que personne n’est connecté sur cet appareil.'}</p>
       </header>
       <ThemePicker />
       {me && <Account />}
+      {me && <ShareCard meId={me.id} />}
       <ImportCard />
       {!me && (
         <Link className="btn" to="/ensemble">

@@ -34,10 +34,14 @@ if [ -z "$FILTER" ]; then
   node more.cjs "$OUT/dist" "$OUT/shots" || status=1
   node regress.cjs "$OUT/dist" "$OUT/shots" || status=1
   node games21.cjs "$OUT/dist" "$OUT/shots" || status=1
+  # 3.0 « Réviser ensemble » (révision, réponse commune, un seul écran, progression, examens, jeux coopératifs)
+  bash ./reset.sh && node v3.cjs "$OUT/dist" "$OUT/shots" || status=1
   # Moteur de Safari (WebKitGTK) si disponible : apt install webkit2gtk-driver xvfb
   if command -v WebKitWebDriver > /dev/null && command -v xvfb-run > /dev/null; then
     bash ./reset.sh && xvfb-run -a node duo-webkit.cjs "$OUT/dist" "$OUT/shots" chromium || status=1
     bash ./reset.sh && xvfb-run -a node duo-webkit.cjs "$OUT/dist" "$OUT/shots" webkit || status=1
+    bash ./reset.sh && xvfb-run -a node v3-webkit.cjs "$OUT/dist" "$OUT/shots" chromium 300 || status=1
+    bash ./reset.sh && xvfb-run -a node v3-webkit.cjs "$OUT/dist" "$OUT/shots" webkit || status=1
   else
     echo "(WebKit absent : test Safari/iPhone ignoré)"
   fi

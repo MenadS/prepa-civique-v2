@@ -48,7 +48,7 @@ export function Home() {
           <Emblem id="jsk" size={46} />
         </div>
         <div className="grow">
-          <div className="eyebrow">Version 2.1 – Collaborative Edition</div>
+          <div className="eyebrow">Version 3.0 – Collaborative Edition</div>
           <h2 id="h-v2" style={{ margin: 0 }}>
             Réviser à deux : OA contre JSK
           </h2>

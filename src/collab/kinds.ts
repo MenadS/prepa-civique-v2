@@ -20,6 +20,45 @@ export interface Config {
   game?: string;
   /** Mort subite : nombre de vies. */
   lives?: number;
+
+  /* ——— 3.0 « Réviser ensemble » (champs facultatifs, enregistrés dans config : rien ne change pour les autres modes) ——— */
+  /** Chapitres choisis (vide = les thèmes choisis, ou tout). */
+  chapters?: string[];
+  /** Types de questions. */
+  qtypes?: QTypes;
+  /** Ordre des questions. */
+  order?: QOrder;
+  /** Commencer par lire l’essentiel de la fiche ensemble. */
+  fiche?: boolean;
+  /** Examen blanc à deux : type d’examen. */
+  exam?: ExamVariant;
+  /** Examen blanc officiel choisi (identifiant de la liste des examens blancs). */
+  examId?: string;
+  /** Erreurs de qui : 'tous' ou l’identifiant d’un joueur. */
+  who?: string;
+  /** Questions imposées (rejouer nos erreurs, manche suivante du rattrapage). */
+  refs?: string[];
+  /** Façon de jouer : chacun sur son téléphone en direct, réponse commune, différé ou un seul écran. */
+  deliver?: Deliver;
+  /** Séance jouée sur un seul écran (un seul compte connecté). */
+  screen?: boolean;
+  /** Données de chaque joueur pour composer la séance (questions vues, erreurs), en ensembles de bits. */
+  pref?: Record<string, PrefData>;
+  /** Objectif commun : pourcentage de bonnes réponses à atteindre ensemble. */
+  target?: number;
+  /** Rattrapage : numéro de la manche. */
+  round?: number;
+}
+
+export type QTypes = 'tout' | 'connaissance' | 'situation';
+export type QOrder = 'hasard' | 'erreurs' | 'nouvelles';
+export type ExamVariant = 'officiel' | 'aleatoire' | 'erreurs' | 'revision' | 'faibles';
+export type Deliver = 'direct' | 'commun' | 'differe' | 'ecran';
+/** n = nombre de questions de la banque au moment du calcul ; seen / err = ensembles de bits en base 64. */
+export interface PrefData {
+  n: number;
+  seen: string;
+  err: string;
 }
 
 export interface KindDef {
@@ -141,6 +180,51 @@ export const KINDS: Record<Kind, KindDef> = {
     text: 'Trois manches enchaînées : connaissances, chronologie, carte et vocabulaire. Le plus complet l’emporte.',
     competitive: true,
     defaults: { ...base, count: 12, sec: 25 },
+    modes: ['step'],
+  },
+  revision: {
+    id: 'revision',
+    label: 'Révision par thème',
+    icon: '📚',
+    text: 'Un thème ou un chapitre, ses questions, la correction et l’explication : révisez à deux, chacun de son côté ou en réponse commune.',
+    competitive: false,
+    defaults: { ...base, count: 10, sec: 0, speed: false, liveScore: true, difficulty: 'mixte', qtypes: 'tout', order: 'hasard', fiche: false },
+    modes: ['step'],
+  },
+  examen: {
+    id: 'examen',
+    label: 'Examen blanc à deux',
+    icon: '📝',
+    text: '40 questions, 45 minutes, 80 % pour réussir : officiel, aléatoire, sur vos erreurs, de révision ou sur vos points faibles.',
+    competitive: true,
+    defaults: { ...base, count: 40, sec: 0, total: 2700, speed: false, liveScore: false, difficulty: 'mixte', exam: 'aleatoire', deliver: 'direct', who: 'tous' },
+    modes: ['race', 'async', 'step'],
+  },
+  objectif: {
+    id: 'objectif',
+    label: 'Objectif commun',
+    icon: '🎯',
+    text: 'Même équipe : chaque bonne réponse de l’un ou de l’autre remplit la barre. Atteindrez-vous l’objectif ensemble ?',
+    competitive: false,
+    defaults: { ...base, count: 12, sec: 25, speed: false, liveScore: true, difficulty: 'mixte', target: 75 },
+    modes: ['step'],
+  },
+  rattrapage: {
+    id: 'rattrapage',
+    label: 'Rattrapage',
+    icon: '🩹',
+    text: 'On rejoue vos erreurs, manche après manche, jusqu’à ce qu’il n’en reste plus.',
+    competitive: false,
+    defaults: { ...base, count: 20, sec: 0, speed: false, liveScore: true, difficulty: 'mixte', who: 'tous', round: 1 },
+    modes: ['step'],
+  },
+  chaine: {
+    id: 'chaine',
+    label: 'Chaîne de révision',
+    icon: '⛓️',
+    text: 'À tour de rôle sur un chapitre : chaque bonne réponse allonge la chaîne, une erreur la casse et affiche l’essentiel de la fiche.',
+    competitive: false,
+    defaults: { ...base, count: 12, sec: 30, speed: false, liveScore: true, difficulty: 'mixte', answerMode: 'together' },
     modes: ['step'],
   },
   daily: {

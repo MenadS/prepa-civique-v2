@@ -7,6 +7,7 @@ import { useStandings } from '../../collab/results';
 import { acceptSession, cancelSession, declineSession, isActive, openDaily, useSessions, type Session } from '../../collab/sessions';
 import { Emblem, PresenceBadge } from '../../collab/ui';
 import { LoginCard } from './Login';
+import { screenDone } from './V3Session';
 import { useState } from 'react';
 
 const ORDER = ['challenge', 'battle', 'collective', 'vf', 'devine', 'associer', 'rapide', 'tournoi', 'survie', 'frise', 'avantapres', 'carte'] as const;
@@ -19,9 +20,9 @@ export function Ensemble() {
   return (
     <div className="stack">
       <header className="page-head fade-in">
-        <div className="eyebrow">Version 2.1 – Collaborative Edition</div>
+        <div className="eyebrow">Version 3.0 – Collaborative Edition</div>
         <h1>Mode collaboratif</h1>
-        <p>Apprendre, réviser et s’amuser à deux, chacun sur son appareil : challenges, Quiz Battle, préparation collective, jeux et défi du jour.</p>
+        <p>Apprendre, réviser et s’amuser à deux, chacun sur son appareil : challenges, Quiz Battle, préparation collective, jeux, défi du jour et, nouveau, « Réviser ensemble ».</p>
       </header>
       {me ? <Hub meId={me.id} /> : <LoggedOut />}
     </div>
@@ -60,7 +61,10 @@ function Hub({ meId }: { meId: string }) {
   const st = useStandings();
   const partner = othersOf(meId)[0];
   const [busy, setBusy] = useState(false);
-  const active = list.filter(isActive);
+  // 3.0 : une séance « un seul écran » n’est jamais une invitation ; elle n’apparaît « en cours » que pour le joueur
+  // qui l’a lancée, tant qu’elle n’est ni terminée ni expirée.
+  const done = screenDone(meId);
+  const active = list.filter((s) => isActive(s) && (!s.config.screen || (s.host === meId && !done.includes(s.id) && Date.now() < s.expiresAt)));
   const invites = active.filter((s) => s.status === 'invited' && s.host !== meId);
   const others = active.filter((s) => !invites.includes(s));
 
@@ -143,6 +147,28 @@ function Hub({ meId }: { meId: string }) {
       )}
       {!loaded && <p className="small muted">Synchronisation des parties…</p>}
 
+      <section className="card v3-card fade-in" aria-labelledby="h-v3">
+        <div className="eyebrow">Nouveau · version 3.0</div>
+        <h2 id="h-v3" style={{ margin: 0 }}>
+          📚 Réviser ensemble
+        </h2>
+        <p className="small" style={{ margin: 0 }}>
+          Cours classés par thème, séances de révision à deux (sur deux téléphones ou sur un seul écran pendant un appel), examens blancs ensemble, jeux coopératifs et
+          progression par thème.
+        </p>
+        <div className="row">
+          <Link className="btn primary" to="/ensemble/reviser">
+            Ouvrir « Réviser ensemble »
+          </Link>
+          <Link className="btn" to="/ensemble/v3/examen">
+            📝 Examen blanc à deux
+          </Link>
+          <Link className="btn" to="/ensemble/progression">
+            📈 Progression par thème
+          </Link>
+        </div>
+      </section>
+
       <section aria-labelledby="h-play">
         <h2 id="h-play">Jouer avec {partner ? shortOf(partner.id) : 'l’autre joueur'}</h2>
         <div className="tiles">
@@ -173,6 +199,7 @@ function Hub({ meId }: { meId: string }) {
 
 export function statusText(s: Session, meId: string): string {
   const other = shortOf(s.players.find((p) => p !== meId) ?? '');
+  if (s.config.screen && s.status === 'invited') return 'sur un seul écran';
   if (s.status === 'invited') return s.host === meId ? `invitation envoyée à ${other}` : `${shortOf(s.host)} vous invite`;
   if (s.status === 'lobby') return 'salle d’attente';
   if (s.status === 'running') return s.mode === 'async' ? 'à jouer quand vous voulez' : 'partie en cours';

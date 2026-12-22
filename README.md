@@ -7,8 +7,11 @@ La **version 2** conserve toute la première application et ajoute un **mode col
 | | Site | Android |
 |---|---|---|
 | V1 (inchangée) | https://menads.github.io/prepa-civique/ | `app.prepacivique.examen` |
-| **V2 – Collaborative Edition** | https://menads.github.io/prepa-civique-v2/ | `app.prepacivique.collab` |
+| **V2 – Collaborative Edition** (version 3.0 depuis décembre 2026) | https://menads.github.io/prepa-civique-v2/ | `app.prepacivique.collab` |
 
+La **version 3.0** ajoute, sans rien retirer, l’espace **« Réviser ensemble »** : cours classés par thème avec la progression de chacun et du duo, séances de révision à deux (sur deux téléphones ou sur un seul écran pendant un appel, lecture commune de la fiche, réponses séparées ou communes), examens blancs à deux (officiel, aléatoire, sur vos erreurs, de révision, points faibles) et trois jeux coopératifs (objectif commun, rattrapage, chaîne de révision). Même lien, mêmes comptes, même configuration Firebase.
+
+- **Nouveautés 3.0, mode d’emploi** : [docs/V3-GUIDE.md](docs/V3-GUIDE.md)
 - **Guide d’installation et d’utilisation**, création des deux comptes, fonctionnement des challenges : [docs/V2-GUIDE.md](docs/V2-GUIDE.md)
 - **Architecture, serveur Firebase, sécurité, tests, déploiement, mises à jour, ajout de joueurs** : [docs/V2-MAINTENANCE.md](docs/V2-MAINTENANCE.md)
 
@@ -20,7 +23,7 @@ La **version 2** conserve toute la première application et ajoute un **mode col
 |---|---|
 | Fiches de révision (5 thématiques officielles) | 24 chapitres, chacun avec ses références de pages du Livret |
 | Notions « À retenir absolument » = flashcards | 305 |
-| Questions à choix multiple (4 propositions, 1 bonne réponse) | 500 : les 258 questions de la liste officielle, 166 questions tirées du Livret, 76 mises en situation |
+| Questions à choix multiple (4 propositions, 1 bonne réponse) | 711 : les 258 questions de la liste officielle, 166 questions tirées du Livret, 76 mises en situation, et (2.1) 211 questions tirées des fiches officielles de formation-civique.interieur.gouv.fr |
 | Examens blancs fixes, sans question commune | 6 (+ un examen aléatoire illimité) |
 | Frise chronologique | 14 périodes, 52 événements |
 | Cartes | 13 régions / 96 départements, relief, 5 fleuves, 24 villes et sites, 12 territoires d’outre-mer |
@@ -118,7 +121,7 @@ src/
   lib/             logique : examens, répétition espacée, séance du jour, statistiques, stockage
   components/      QCM, flashcards, graphiques, cartes, schémas, illustrations
   pages/           une page par route
-  collab/, pages/collab/   mode collaboratif V2 (voir docs/V2-MAINTENANCE.md)
+  collab/, pages/collab/   mode collaboratif V2, 2.1 et 3.0 (voir docs/V2-MAINTENANCE.md, section 8 pour la 3.0)
 ```
 
 Règle de maintenance : les flashcards sont identifiées par `chapitre#rang` ; ajoutez les nouvelles notions **à la fin** de la liste « à retenir » d’un chapitre pour ne pas décaler le suivi.

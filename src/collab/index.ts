@@ -6,6 +6,7 @@ import { startResyncWatch } from './live';
 import { startPresence, stopPresence } from './presence';
 import { startAccountSync, stopAccountSync } from './progressSync';
 import { startResults, stopResults } from './results';
+import { startDuo, stopDuo } from './duoStats';
 import { startSessions, stopSessions } from './sessions';
 
 let current: string | null = null;
@@ -29,6 +30,7 @@ function sync() {
     stopPresence();
     stopSessions();
     stopResults();
+    stopDuo();
     stopAccountSync();
   }
   current = id;
@@ -36,6 +38,7 @@ function sync() {
     void adoptRemoteTheme(id).finally(() => current === id && startPresence(id));
     startSessions(id);
     startResults(id);
+    startDuo(id);
     startAccountSync(id);
   }
 }

@@ -59,6 +59,8 @@ export interface SessionResult {
 }
 
 const POINTS = 100;
+/** Modes 3.0 de révision à deux : comptent comme des préparations collectives (badge « Duo soudé »). */
+const V3_COLLECTIVE: string[] = ['revision', 'objectif', 'rattrapage', 'chaine'];
 
 /** Réponses attribuées à un joueur (en mode « réponse commune », celles de l’équipe comptent pour les deux). */
 function answersOf(pid: string, answers: AnswerLike[], together: boolean): Map<number, AnswerLike> {
@@ -68,16 +70,20 @@ function answersOf(pid: string, answers: AnswerLike[], together: boolean): Map<n
 }
 
 export function computeResult(s: SessionLike, answers: AnswerLike[], runs: Record<string, RunLike> = {}): SessionResult {
-  const total = s.items.length;
+  // 3.0 : les fiches lues ne sont pas des questions (ni dans le total, ni dans les points).
+  const fiche = (i: number) => s.items[i]?.t === 'fiche';
+  const total = s.items.filter((it) => it.t !== 'fiche').length;
   const together = s.config.answerMode === 'together';
-  const per = new Map(s.players.map((p) => [p, answersOf(p, answers, together)]));
-  const competitive = KINDS[s.kind]?.competitive ?? true;
+  const per = new Map(s.players.map((p) => [p, answersOf(p, answers.filter((a) => !fiche(a.i)), together)]));
+  // Pas de vainqueur en réponse commune ni sur un seul écran (une seule équipe).
+  const competitive = (KINDS[s.kind]?.competitive ?? true) && !together && !s.config.screen;
 
   // Bonus du plus rapide (mode question par question) : la première bonne réponse, horodatée par le serveur.
   const firstBonus = s.kind === 'rapide' ? 100 : 50;
   const firsts: Record<string, number[]> = Object.fromEntries(s.players.map((p) => [p, []]));
   if (s.mode === 'step' && (s.config.speed || s.kind === 'rapide') && !together) {
-    for (let i = 0; i < total; i++) {
+    for (let i = 0; i < s.items.length; i++) {
+      if (fiche(i)) continue;
       let best: number | null = null;
       for (const p of s.players) {
         const a = per.get(p)?.get(i);
@@ -204,7 +210,7 @@ export function standings(results: SessionResult[], playerIds: string[]): Standi
   const chrono = [...history].reverse();
   const run: Record<string, number> = Object.fromEntries(playerIds.map((p) => [p, 0]));
   for (const r of chrono) {
-    if (r.kind === 'collective') collective++;
+    if (r.kind === 'collective' || V3_COLLECTIVE.includes(r.kind)) collective++;
     for (const id of playerIds) {
       const pr = r.players[id];
       if (!pr || !pr.played) continue;
@@ -238,7 +244,7 @@ export function standings(results: SessionResult[], playerIds: string[]): Standi
     const ctx = {
       results: mine,
       dailies: mine.filter((r) => r.kind === 'daily').length,
-      collective: mine.filter((r) => r.kind === 'collective').length,
+      collective: mine.filter((r) => r.kind === 'collective' || V3_COLLECTIVE.includes(r.kind)).length,
       perfect: mine.some((r) => r.total >= 5 && r.players[id].correct === r.total),
       firsts: mine.reduce((n, r) => n + r.players[id].firsts, 0),
     };

@@ -2,7 +2,7 @@
    La V1 est publiée sur le même domaine (menads.github.io) : ce service worker ne touche qu’à SES caches
    (préfixe « prepa-civique-collab- »), pour ne jamais effacer ceux de la V1. */
 const PREFIX = 'prepa-civique-collab-';
-const CACHE = PREFIX + '2';
+const CACHE = PREFIX + '3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

@@ -17,7 +17,8 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { today } from '../lib/store';
-import { dailyItems, isGameKind, itemsFor, sameChoice, type Choice, type Item, type Kind } from './content';
+import { dailyItems, isGameKind, isV3Kind, itemsFor, sameChoice, type Choice, type Item, type Kind } from './content';
+import { v3Items } from './v3content';
 import { db } from './firebase';
 import { KINDS, type Config, type Mode } from './kinds';
 import { getMe } from './auth';
@@ -72,8 +73,10 @@ export interface Message {
 
 const ms = (x: unknown): number | null => (x instanceof Timestamp ? x.toMillis() : null);
 
-/** Type affiché : un jeu 2.1 est enregistré comme Quiz Battle avec `config.game`. */
+/** Type affiché : un jeu 2.1 est enregistré comme Quiz Battle avec `config.game` ; un mode 3.0 comme
+ *  Préparation collective ou Challenge, avec `config.game` également. */
 function kindOf(x: DocumentData): Kind {
+  if ((x.kind === 'collective' || x.kind === 'challenge') && isV3Kind(x.config?.game)) return x.config.game;
   return x.kind === 'battle' && isGameKind(x.config?.game) ? x.config.game : x.kind;
 }
 
@@ -332,7 +335,12 @@ export async function startSession(s: Session) {
     if (!snap.exists()) return;
     const cur = toSession(snap.id, snap.data());
     if (cur.status !== 'lobby' || !cur.players.every((p) => cur.ready[p])) return;
-    const items = cur.items.length ? cur.items : itemsFor(cur.kind, { ...cur.config, themes: cur.config.themes as never[] }, cur.id);
+    // 3.0 : les questions sont composées au départ, avec les données des deux joueurs déposées dans la salle d’attente.
+    const items = cur.items.length
+      ? cur.items
+      : isV3Kind(cur.kind)
+        ? v3Items(cur.kind, cur.config, cur.id)
+        : itemsFor(cur.kind, { ...cur.config, themes: cur.config.themes as never[] }, cur.id);
     tx.update(sref(s), { status: 'running', current: 0, qStart: serverTimestamp(), startedAt: serverTimestamp(), items });
   });
 }
