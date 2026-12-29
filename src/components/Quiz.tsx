@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CHAPTER_BY_ID } from '../data/chapters';
 import { QUESTION_BY_ID } from '../data/questions';
+import { CSP_URL } from '../data/questions/csp/build';
 import type { Question } from '../data/types';
 import { choiceOrder } from '../lib/random';
 import { actions } from '../lib/store';
@@ -10,6 +11,25 @@ import { HorsLivret, PageRef, ProgressLine, SourceLink, ThemeChip } from './ui';
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function SourceChip({ q }: { q: Question }) {
+  if (q.source === 'csp')
+    return (
+      <span className="chip off" title="Question de la liste officielle des questions de connaissance, carte de séjour pluriannuelle (CSP)">
+        Liste CSP n° {q.cspNo}
+      </span>
+    );
+  const main = <MainSourceChip q={q} />;
+  if (!q.cspNo) return main;
+  return (
+    <>
+      {main}
+      <span className="chip off" title="La même question figure dans la liste officielle CSP">
+        Aussi liste CSP n° {q.cspNo}
+      </span>
+    </>
+  );
+}
+
+function MainSourceChip({ q }: { q: Question }) {
   if (q.source === 'officielle')
     return (
       <span className="chip off" title="Question de la liste officielle des questions de connaissance">
@@ -93,8 +113,23 @@ export function QuestionCard({
           </div>
         </div>
       )}
+      {answered && question.source === 'csp' && <CspNote />}
       {answered && question.horsLivret && <HorsLivret text={question.horsLivret} />}
     </div>
+  );
+}
+
+/** La liste CSP ne publie que les questions : on dit d'où viennent la réponse et les propositions. */
+export function CspNote() {
+  return (
+    <p className="muted small" style={{ margin: '0.4rem 0 0' }}>
+      Intitulé de la{' '}
+      <a href={CSP_URL} target="_blank" rel="noopener noreferrer">
+        liste officielle CSP
+      </a>{' '}
+      (consultée le 29/12/2026). Le ministère ne publie pas les réponses : la réponse et les propositions ont été rédigées
+      d’après la source indiquée ci-dessus.
+    </p>
   );
 }
 

@@ -1,20 +1,32 @@
-# Prépa Civique – Version 3.0 « Réviser ensemble » : guide d’utilisation
+# Prépa Civique – Versions 3.0 « Réviser ensemble » et 3.1 : guide d’utilisation
 
 La version 3.0 ajoute un espace **« Réviser ensemble »** dans l’onglet **Duo**. Tout le reste est inchangé : challenges, Quiz Battle, Préparation collective, les cinq jeux de la 2.1, le défi du jour, le tableau des scores, les pages solo et votre progression.
 
 Le lien ne change pas : **https://menads.github.io/prepa-civique-v2/**
 
+## Nouveautés de la version 3.1 (décembre 2026)
+
+Rien n’est retiré : tout ce qui suit s’ajoute à la 3.0.
+
+- **Liste officielle CSP, à part.** Entraînement → « Liste officielle CSP (carte de séjour pluriannuelle) », en bas de la page. On y trouve les 191 questions publiées par le ministère de l’Intérieur pour la carte de séjour pluriannuelle. Vous pouvez les filtrer par thème, chercher un mot et afficher les réponses. Le ministère ne publie que les questions : chaque réponse a été rédigée d’après le Livret du citoyen (page indiquée) ou la fiche officielle « Formation civique » citée (lien). Le bouton « 🪪 Liste CSP » lance un entraînement sur ces questions seulement.
+- **309 nouvelles questions** : les 138 questions de la liste CSP qui n’existaient pas encore, et 171 questions tirées des 105 fiches officielles de formation-civique.interieur.gouv.fr qui n’étaient pas encore utilisées. Chaque question affiche, après la réponse, sa source : page du Livret, ou lien de la fiche avec sa date de consultation.
+- **Séries d’entraînement de 10, 20, 30, 40, 50 ou 60 questions** (ou toutes) : Entraînement → « Composer une série » → « Nombre de questions ».
+- **Duo et Réviser ensemble** : dans les réglages, le choix « Liste CSP » ne garde que les questions de la liste CSP.
+- Pendant une séance, si l’un des deux téléphones est encore en 3.0, ses erreurs sont maintenant prises en compte par l’autre.
+
+**Mettez les deux téléphones à jour avant de jouer ensemble.** Un téléphone resté en 3.0 ne connaît pas les nouvelles questions : si l’autre lui envoie une partie qui en contient, il peut bloquer sur la question. Fermez puis rouvrez l’application sur chaque téléphone, jusqu’à lire **« Version 3.1 – Collaborative Edition »** en bas du menu ou dans Profil.
+
 ## 1. Passer à la version 3.0
 
 1. Fermez complètement l’application sur chaque téléphone (ou l’onglet du navigateur), puis rouvrez-la.
-2. En bas du menu (ou dans Profil), vous devez lire **« Version 3.0 – Collaborative Edition »**.
+2. En bas du menu (ou dans Profil), vous devez lire **« Version 3.1 – Collaborative Edition »** (ou 3.0 pour une version plus ancienne).
 3. Si « Version 2.1 » s’affiche encore : fermez et rouvrez une deuxième fois (la première ouverture télécharge la mise à jour, la suivante l’utilise).
 
 Rien à faire dans Firebase : les comptes, les mots de passe et les règles restent ceux que vous avez déjà.
 
 ## 2. Où trouver les nouveautés
 
-**Duo → « Ouvrir « Réviser ensemble » »** (carte « Nouveau · version 3.0 »). La page contient :
+**Duo → « Ouvrir « Réviser ensemble » »** (carte « Depuis la version 3.0 »). La page contient :
 
 - les **cours classés par thème** (les 5 thèmes de l’examen, puis leurs chapitres) ;
 - pour chaque thème et chaque chapitre, la réussite de **vous**, de **votre partenaire** et du **duo** ;

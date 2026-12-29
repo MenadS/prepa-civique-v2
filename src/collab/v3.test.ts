@@ -41,12 +41,23 @@ describe('ensembles de questions en bits', () => {
   it('aller-retour exact, et taille compacte', () => {
     const ids = [QUESTIONS[0].id, QUESTIONS[7].id, QUESTIONS[8].id, QUESTIONS[QUESTIONS.length - 1].id];
     expect([...decodeBits(encodeBits(ids))].sort()).toEqual([...ids].sort());
-    expect(encodeBits(QUESTIONS.map((q) => q.id)).length).toBeLessThan(140);
+    // Un bit par question : 1 020 questions → 128 octets → 172 caractères (règles publiées : < 500 000).
+    expect(encodeBits(QUESTIONS.map((q) => q.id)).length).toBe(4 * Math.ceil(Math.ceil(QUESTIONS.length / 8) / 3));
     expect(decodeBits('pas du base64 !').size).toBe(0);
   });
-  it('ignore les données calculées avec une autre version de la banque', () => {
-    const p = makePref([QUESTIONS[0].id], [QUESTIONS[0].id]);
-    expect(Object.keys(prefsOf({ pref: { oa: p, jsk: { ...p, n: p.n - 1 } } }))).toEqual(['oa']);
+  it('lit les données d’un appareil resté sur une version plus ancienne (banque plus courte)', () => {
+    const p = makePref([QUESTIONS[0].id, QUESTIONS[710].id], [QUESTIONS[3].id]);
+    // Un appareil en 3.0 (711 questions) écrit 89 octets seulement : les indices restent les mêmes.
+    const bin = atob(p.seen).slice(0, Math.ceil(711 / 8));
+    const old = { n: 711, seen: btoa(bin), err: btoa(atob(p.err).slice(0, Math.ceil(711 / 8))) };
+    const prefs = prefsOf({ pref: { oa: old, jsk: { ...p, n: p.n + 50 } } });
+    expect([...prefs.oa.seen].sort()).toEqual([QUESTIONS[0].id, QUESTIONS[710].id].sort());
+    expect([...prefs.oa.err]).toEqual([QUESTIONS[3].id]);
+    expect(prefs.jsk.seen.size).toBe(2);
+  });
+  it('ignore une donnée invalide', () => {
+    const p = makePref([QUESTIONS[0].id], []);
+    expect(Object.keys(prefsOf({ pref: { oa: p, jsk: { ...p, n: 0 } } }))).toEqual(['oa']);
   });
 });
 

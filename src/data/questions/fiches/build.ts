@@ -38,7 +38,7 @@ export function buildFiches(theme: ThemeId, rows: FicheRow[]): Question[] {
       explanation,
       pages: [],
       source: 'fiche',
-      ref: { title: src.title, url: FICHE_SITE + src.path, consulted: FICHE_CONSULTED },
+      ref: { title: src.title, url: FICHE_SITE + src.path, consulted: src.consulted ?? FICHE_CONSULTED },
     } satisfies Question;
   });
 }

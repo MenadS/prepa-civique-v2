@@ -25,6 +25,20 @@ describe('générateurs de contenus (V2)', () => {
     expect(questionPool(['hgc'], 'difficile').every((q) => q.theme === 'hgc')).toBe(true);
     expect(questionPool([], 'difficile').some((q) => q.type === 'situation')).toBe(true);
   });
+  it('3.1 : « Liste CSP » = les 190 questions de la liste officielle CSP présentes dans la banque', () => {
+    const pool = questionPool([], 'csp');
+    expect(pool.length).toBe(190);
+    expect(pool.every((q) => q.cspNo !== undefined && q.type === 'connaissance')).toBe(true);
+    expect(questionPool(['vsf'], 'csp').every((q) => q.theme === 'vsf' && q.cspNo !== undefined)).toBe(true);
+    const items = itemsFor('battle', { themes: [], count: 20, difficulty: 'csp' }, 'csp');
+    for (const it of items) if (it.t === 'qcm') expect(QUESTION_BY_ID[it.ref].cspNo).toBeDefined();
+  });
+  it('3.1 : une question inconnue (envoyée par une version plus récente) ne bloque pas la partie', () => {
+    const v = viewOf({ t: 'qcm', ref: 'hgc-fc-f999', o: [0, 1, 2, 3], ans: 0 });
+    expect(v.options).toEqual([]);
+    expect(v.prompt).toMatch(/version plus récente/);
+    expect(viewOf({ t: 'vf', ref: 'inconnue', k: 0, ans: 0 }).prompt).toMatch(/version plus récente/);
+  });
   it('vrai ou faux : « vrai » seulement avec la bonne réponse de la base', () => {
     const items = vfItems(questionPool([], 'moyen', { situations: false }), 40, 'vf');
     let vrais = 0;

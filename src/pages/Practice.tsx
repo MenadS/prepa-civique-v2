@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { QuizRunner } from '../components/Quiz';
-import { HorsLivret, PageHead, PageRef, ThemeChip } from '../components/ui';
+import { CspNote, QuizRunner } from '../components/Quiz';
+import { HorsLivret, PageHead, PageRef, SourceLink, ThemeChip } from '../components/ui';
 import { CHAPTERS, CHAPTER_BY_ID } from '../data/chapters';
 import { QUESTIONS, QUESTION_BY_ID } from '../data/questions';
+import { CSP_URL } from '../data/questions/csp/build';
+import { CSP_LINKS, CSP_LIST } from '../data/questions/csp/links';
 import { THEMES, THEME_BY_ID } from '../data/themes';
 import type { Question, ThemeId } from '../data/types';
 import { hash, rng, shuffle } from '../lib/random';
@@ -12,8 +14,23 @@ import { getState, useStore } from '../lib/store';
 const SIZES: [number, string][] = [
   [10, '10'],
   [20, '20'],
+  [30, '30'],
+  [40, '40'],
+  [50, '50'],
+  [60, '60'],
   [0, 'Toutes'],
 ];
+
+/** Nombre de questions d'une série : paramètre « n » de l'adresse s'il est valide, sinon 10. */
+function sizeFrom(n: string | null): number {
+  const v = Number(n);
+  return n !== null && SIZES.some(([k]) => k === v) ? v : 10;
+}
+
+/** Question de l'application qui correspond à un numéro de la liste CSP. */
+const CSP_QUESTION: Record<number, Question> = {};
+for (const q of QUESTIONS) if (q.source === 'csp' && q.cspNo) CSP_QUESTION[q.cspNo] = q;
+for (const [no, id] of Object.entries(CSP_LINKS)) if (QUESTION_BY_ID[id]) CSP_QUESTION[Number(no)] = QUESTION_BY_ID[id];
 
 function pool(mode: string | null, theme: ThemeId | null, chapter: string | null): Question[] {
   const s = getState();
@@ -21,6 +38,7 @@ function pool(mode: string | null, theme: ThemeId | null, chapter: string | null
   if (chapter) qs = qs.filter((q) => q.chapter === chapter);
   if (theme) qs = qs.filter((q) => q.theme === theme);
   if (mode === 'officielle') qs = qs.filter((q) => q.source === 'officielle');
+  if (mode === 'csp') qs = qs.filter((q) => q.cspNo !== undefined);
   if (mode === 'situations') qs = qs.filter((q) => q.type === 'situation');
   if (mode === 'erreurs') qs = qs.filter((q) => s.q[q.id]?.lw);
   if (mode === 'nouvelles') qs = qs.filter((q) => !s.q[q.id]);
@@ -37,7 +55,7 @@ function OfficialList() {
   );
   return (
     <section className="card stack" style={{ gap: '0.7rem' }}>
-      <h2 style={{ margin: 0 }}>Consulter la liste officielle des questions de connaissance</h2>
+      <h2 style={{ margin: 0 }}>Consulter la liste officielle des questions de connaissance (naturalisation)</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Les 258 intitulés de la liste publiée par le ministère de l’Intérieur. Les réponses et explications ont été rédigées à partir du Livret du citoyen (page indiquée) ; lorsque
         le Livret ne traite pas le point, une précision issue d’un texte officiel est signalée.
@@ -96,13 +114,90 @@ function OfficialList() {
   );
 }
 
+function CspList() {
+  const [theme, setTheme] = useState<ThemeId | null>(null);
+  const [query, setQuery] = useState('');
+  const [show, setShow] = useState(false);
+  const q = query.trim().toLowerCase();
+  const list = CSP_LIST.filter((x) => (!theme || x.theme === theme) && (!q || x.question.toLowerCase().includes(q)));
+  return (
+    <section className="card stack" style={{ gap: '0.7rem' }} id="liste-csp">
+      <h2 style={{ margin: 0 }}>Liste officielle CSP (carte de séjour pluriannuelle)</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        Les 191 questions de connaissance publiées par le ministère de l’Intérieur pour l’examen civique de la carte de séjour pluriannuelle (
+        <a href={CSP_URL} target="_blank" rel="noopener noreferrer">
+          page officielle
+        </a>
+        , consultée le 29/12/2026). Le ministère ne publie que les questions : les réponses ont été rédigées d’après le Livret du citoyen ou la fiche officielle indiquée.
+        Quand la même question existait déjà dans l’application, on la reprend telle quelle. La n° 189 reprend mot pour mot la n° 186.
+      </p>
+      <div className="pill-list">
+        <button className="chip" aria-pressed={!theme} onClick={() => setTheme(null)}>
+          Tous
+        </button>
+        {THEMES.map((t) => (
+          <button key={t.id} className={`chip t-${t.id}`} aria-pressed={theme === t.id} onClick={() => setTheme(t.id)}>
+            <span className="theme-dot" aria-hidden /> {t.short}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <input
+          className="input"
+          type="search"
+          placeholder="Rechercher une question CSP…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Rechercher une question CSP"
+        />
+        <button className="chip" aria-pressed={show} onClick={() => setShow((v) => !v)}>
+          {show ? 'Masquer les réponses' : 'Afficher les réponses'}
+        </button>
+      </div>
+      <div className="small muted">{list.length} question(s)</div>
+      <ol className="list">
+        {list.map((x) => {
+          const item = CSP_QUESTION[x.no];
+          return (
+            <li key={x.no} style={{ padding: '0.6rem 0' }}>
+              <div className="row" style={{ alignItems: 'baseline' }}>
+                <span className="chip off">CSP n° {x.no}</span>
+                <strong style={{ flex: 1 }}>{x.question}</strong>
+              </div>
+              {show && item ? (
+                <div className="small" style={{ marginTop: 4 }}>
+                  <span style={{ color: 'var(--good)', fontWeight: 700 }}>→ {item.choices[0]}</span>
+                  <div className="muted">{item.explanation}</div>
+                  <div className="row" style={{ marginTop: 4 }}>
+                    {item.officialNo && <span className="chip off">Aussi liste naturalisation n° {item.officialNo}</span>}
+                    <PageRef pages={item.pages} />
+                    <SourceLink source={item.ref} />
+                    <Link className="chip" to={`/fiche/${item.chapter}`}>
+                      Fiche
+                    </Link>
+                    <Link className="chip" to={`/entrainement?question=${item.id}`}>
+                      S’entraîner
+                    </Link>
+                  </div>
+                  {item.horsLivret && <HorsLivret text={item.horsLivret} />}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+      <CspNote />
+    </section>
+  );
+}
+
 export function PracticePage() {
   const [params, setParams] = useSearchParams();
   const mode = params.get('mode');
   const theme = (params.get('theme') as ThemeId | null) ?? null;
   const chapter = params.get('chapitre');
   const single = params.get('question');
-  const [size, setSize] = useState(10);
+  const [size, setSize] = useState(() => sizeFrom(params.get('n')));
   const [run, setRun] = useState(0);
   const [started, setStarted] = useState(!!(chapter || single || mode || theme));
   const errors = useStore((s) => Object.values(s.q).filter((q) => q.lw).length);
@@ -134,7 +229,9 @@ export function PracticePage() {
         theme ? THEME_BY_ID[theme].label : null,
         mode === 'officielle'
           ? 'Liste officielle'
-          : mode === 'situations'
+          : mode === 'csp'
+            ? 'Liste CSP'
+            : mode === 'situations'
             ? 'Mises en situation'
             : mode === 'erreurs'
               ? 'Mes erreurs'
@@ -168,8 +265,9 @@ export function PracticePage() {
     <div className="stack">
       <PageHead eyebrow="Réviser" title="QCM d’entraînement">
         <p>
-          {QUESTIONS.length} questions à 4 propositions et une seule bonne réponse : les 258 questions de la liste officielle, des questions tirées du Livret et des mises en
-          situation. Chaque réponse est corrigée et renvoie à la page du Livret.
+          {QUESTIONS.length.toLocaleString("fr-FR")} questions à 4 propositions et une seule bonne réponse : les 258 questions de la liste officielle (naturalisation), les 191 de la liste
+          officielle CSP, des questions tirées du Livret et des fiches officielles, et des mises en situation. Chaque réponse est corrigée et renvoie à sa source (page du
+          Livret ou fiche officielle).
         </p>
       </PageHead>
 
@@ -203,6 +301,9 @@ export function PracticePage() {
           </button>
           <button className="btn" onClick={() => go({ mode: 'officielle' })}>
             📋 Liste officielle ({count('officielle')})
+          </button>
+          <button className="btn" disabled={!count('csp')} onClick={() => go({ mode: 'csp' })}>
+            🪪 Liste CSP ({count('csp')})
           </button>
           <button className="btn" disabled={!count('situations')} onClick={() => go({ mode: 'situations' })}>
             🧭 Mises en situation ({count('situations')})
@@ -242,6 +343,7 @@ export function PracticePage() {
       </section>
 
       <OfficialList />
+      <CspList />
     </div>
   );
 }

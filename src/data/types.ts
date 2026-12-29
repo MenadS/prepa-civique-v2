@@ -61,7 +61,7 @@ export interface Chapter {
   links?: ChapterLinks;
 }
 
-export type QuestionSource = 'officielle' | 'livret' | 'situation' | 'fiche';
+export type QuestionSource = 'officielle' | 'livret' | 'situation' | 'fiche' | 'csp';
 
 /** Source en ligne officielle d'une question (fiches « Formation civique » du Ministère de l'Intérieur). */
 export interface SourceRef {
@@ -85,9 +85,11 @@ export interface Question {
   source: QuestionSource;
   /** Numéro dans la liste officielle des questions de connaissance (mention naturalisation). */
   officialNo?: number;
+  /** Numéro dans la liste officielle des questions de connaissance, mention carte de séjour pluriannuelle (CSP). */
+  cspNo?: number;
   /** Information non développée dans le Livret : référence officielle complémentaire. */
   horsLivret?: string;
-  /** Pour source 'fiche' : la page officielle d'où vient l'information. */
+  /** Pour les sources 'fiche' et 'csp' : la page officielle d'où vient l'information. */
   ref?: SourceRef;
 }
 

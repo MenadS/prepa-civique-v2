@@ -20,7 +20,7 @@ export function Ensemble() {
   return (
     <div className="stack">
       <header className="page-head fade-in">
-        <div className="eyebrow">Version 3.0 – Collaborative Edition</div>
+        <div className="eyebrow">Version 3.1 – Collaborative Edition</div>
         <h1>Mode collaboratif</h1>
         <p>Apprendre, réviser et s’amuser à deux, chacun sur son appareil : challenges, Quiz Battle, préparation collective, jeux, défi du jour et, nouveau, « Réviser ensemble ».</p>
       </header>
@@ -148,7 +148,7 @@ function Hub({ meId }: { meId: string }) {
       {!loaded && <p className="small muted">Synchronisation des parties…</p>}
 
       <section className="card v3-card fade-in" aria-labelledby="h-v3">
-        <div className="eyebrow">Nouveau · version 3.0</div>
+        <div className="eyebrow">Depuis la version 3.0</div>
         <h2 id="h-v3" style={{ margin: 0 }}>
           📚 Réviser ensemble
         </h2>

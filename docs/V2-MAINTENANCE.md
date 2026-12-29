@@ -195,7 +195,7 @@ La 3.0 fonctionne avec **les règles publiées de la 2.1, sans les changer** (em
 Nouveaux champs de `config` (libres pour les règles) : `game`, `deliver`, `screen`, `chapters`, `qtypes`, `order`, `fiche`, `exam`, `examId`, `who`, `refs`, `target`, `round`, `pref`.
 
 - **Lecture de la fiche** : élément `{ t: 'fiche', ref: <chapitre>, ans: 0 }` ; « J’ai lu » = réponse 0. Exclu du score (`scoring.ts`). Impose un temps par question nul (sinon la règle de délai refuserait la lecture).
-- **Données de chacun pour composer la séance** : `config.pref.<joueur> = { n, seen, err }` (questions vues et erreurs en bits, base 64, ~120 caractères). L’hôte dépose les siennes à la création, l’invité dans la salle d’attente (modification de `config` autorisée en salle d’attente). Les questions sont composées **au départ**, de façon déterministe (graine = identifiant de la séance). Différé et un seul écran : composées à la création, avec l’historique à deux pour l’autre joueur.
+- **Données de chacun pour composer la séance** : `config.pref.<joueur> = { n, seen, err }` (questions vues et erreurs en bits, base 64 : un bit par question, 172 caractères pour 1 020 questions ; les règles acceptent jusqu’à 500 000). L’hôte dépose les siennes à la création, l’invité dans la salle d’attente (modification de `config` autorisée en salle d’attente). Les questions sont composées **au départ**, de façon déterministe (graine = identifiant de la séance). Différé et un seul écran : composées à la création, avec l’historique à deux pour l’autre joueur.
 - **Jamais 0 question** : sans erreur connue ou avec un périmètre vide, `v3Items` complète au hasard (la règle de départ exige au moins une question).
 - **Un seul écran** : jamais une invitation (filtré dans `InviteCenter.tsx` et `Ensemble.tsx`). Expire après max(3 h, durée + 30 min) ; l’un ou l’autre la clôt ensuite. Le bilan est visible dès que la partie du compte connecté est finie.
 - **Progression du duo** (`duoStats.ts`) : réponses des parties terminées lues **une seule fois**, puis gardées sur l’appareil (`prepa-civique-v3:duo:<joueur>`). Offre gratuite : quelques dizaines de lectures par partie, une fois.
@@ -212,3 +212,32 @@ Nouveaux champs de `config` (libres pour les règles) : `game`, `deliver`, `scre
 3. `src/collab/v3content.ts` : composition dans `itemsOf`, enregistrement dans `storedOf` (seulement des types et modes déjà acceptés par les règles).
 4. `src/pages/collab/V3Session.tsx` : écran de jeu dans `V3Body`, titre du bilan dans `V3Results`.
 5. Tests : `src/collab/v3.test.ts`, `tests/rules-v3.test.ts`, `tests/e2e/v3.cjs`.
+
+## 9. Version 3.1 : liste CSP, nouvelles fiches, séries de 10 à 60
+
+### 9.1 Toujours sans modification de Firebase
+Empreinte de `firestore.rules` inchangée (`cd465c58…ebc4`). Les nouveautés sont des contenus et des écrans ; le choix « Liste CSP » des jeux est une valeur de plus du champ libre `config.difficulty`.
+
+### 9.2 Règle d’or : ajouter les questions à la fin
+Les progressions partagées du Duo (`config.pref`) désignent les questions par leur **position** dans `QUESTIONS`. Toute nouvelle question s’ajoute donc **à la fin** de la liste dans `src/data/questions/index.ts`, jamais au milieu, et aucune question n’est retirée ni déplacée. Le test « ordre conservé » de `src/data/data.test.ts` vérifie que les 711 questions de la 3.0 gardent leur place. Grâce à cette règle, `prefsOf` lit aussi la donnée d’un appareil resté sur une version plus ancienne (banque plus courte).
+
+Un appareil resté en 3.0 ne connaît pas les questions de la 3.1 et peut bloquer s’il en reçoit dans une partie : prévenir les joueurs de mettre à jour les deux téléphones (fermer puis rouvrir). Depuis la 3.1, une question inconnue affiche « Question d’une version plus récente » au lieu de bloquer (`viewOf`, `content.ts`).
+
+### 9.3 Liste officielle CSP (`src/data/questions/csp/`)
+- `links.ts` : `CSP_LIST`, les 191 intitulés officiels (numéro, thème, texte), et `CSP_LINKS`, les numéros qui reprennent une question déjà présente (numéro → identifiant). Ces questions reçoivent le champ `cspNo` (le plus petit numéro) et affichent « Aussi liste CSP n° … ».
+- `pvr.ts` … `vsf.ts` : les autres numéros, une ligne par question : `[numéro, sous-thème, chapitre, question, [bonne réponse, 3 autres], explication, source]`. `source` est soit une liste de pages du Livret (`[49, 51]`), soit le dernier segment de l’adresse d’une fiche « Formation civique » présente dans `fiches/sources.ts`. Identifiant produit : `<thème>-c<numéro>`, `source: 'csp'`.
+- `build.ts` : adresse de la page officielle (`CSP_URL`) et date de consultation (`CSP_CONSULTED`).
+- Le ministère ne publie pas les réponses : l’application le dit sous chaque question CSP (`CspNote`, `Quiz.tsx`).
+- Les tests vérifient que chaque numéro de 1 à 191 est couvert une fois et une seule, avec le bon thème et le bon intitulé.
+
+### 9.4 Nouvelles questions tirées des fiches (`src/data/questions/fiches31/`)
+Même format que les fiches 2.1 (§7, « Contenus pédagogiques ») ; identifiants `f101` et suivants (`g1xx` pour les mises en situation, thèmes pvr et dd seulement). `fiches/sources.ts` donne pour chaque fiche son titre, son adresse et, pour les fiches ajoutées en 3.1, sa date de consultation (`consulted`). Pour citer une nouvelle fiche, ajouter son entrée à `sources.ts` ; une fiche absente fait échouer `buildFiches` et les tests.
+
+Ni les questions CSP ni les questions tirées des fiches n’entrent dans les 6 examens blancs fixes (empreinte vérifiée par les tests) : ils restent identiques d’une version à l’autre.
+
+### 9.5 Écarts entre sources relevés (non utilisés dans les nouvelles questions)
+- Numéro contre le harcèlement : 3018 dans le Livret, « 30 20 » dans une fiche.
+- Superficie de la France : 675 000 km² (Livret), 667 000 km² (fiche « La France dans le monde »).
+- Renouvellement d’un titre de séjour : délai indiqué de façon différente selon les fiches.
+- Nombre de communes : la question existante (34 875) est gardée.
+

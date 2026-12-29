@@ -118,15 +118,18 @@ export function V3Fields({
       hint={
         config.difficulty === 'facile'
           ? 'Seulement les questions de la liste officielle (et les mises en situation).'
-          : 'Toute la banque : liste officielle, Livret et fiches officielles.'
+          : config.difficulty === 'csp'
+            ? 'Seulement les questions de la liste officielle CSP, carte de séjour pluriannuelle (et les mises en situation).'
+            : 'Toute la banque : listes officielles, Livret et fiches officielles.'
       }
     >
       <Seg
         label="Questions"
-        value={config.difficulty === 'facile' ? 'facile' : 'mixte'}
+        value={config.difficulty === 'facile' || config.difficulty === 'csp' ? config.difficulty : 'mixte'}
         onChange={(v) => set({ difficulty: v })}
         options={[
           { v: 'facile' as const, l: 'Liste officielle' },
+          { v: 'csp' as const, l: 'Liste CSP' },
           { v: 'mixte' as const, l: 'Toutes' },
         ]}
       />

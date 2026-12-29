@@ -58,6 +58,27 @@ const ROUTES = ['', 'cours', 'cours/hgc', 'fiche/dd-libertes', 'retenir', 'revis
     await p.locator('main .btn.primary').last().click();
     await p.locator('.choices button').first().click();
     L.check(await p.locator('.choice.correct').first().isVisible(), `${label} : entraînement, correction affichée`);
+    // 3.1 : séries de 10 à 60 questions, liste CSP à part (on repasse par l’accueil : même adresse = série en cours gardée)
+    await L.go(p, ''); await L.go(p, 'entrainement');
+    const sizes = p.getByRole('group', { name: 'Nombre de questions' }).getByRole('button');
+    await sizes.first().waitFor({ timeout: 10000 });
+    const labels = (await sizes.allInnerTexts()).map((t) => t.trim()).join(' ');
+    L.check(labels === '10 20 30 40 50 60 Toutes', `${label} : choix du nombre de questions (${labels})`);
+    await sizes.filter({ hasText: /^60$/ }).click();
+    await p.getByRole('button', { name: /Liste CSP \(/ }).click();
+    await p.getByText(/^60 question\(s\)/).waitFor({ timeout: 8000 });
+    await p.locator('.choices button').first().click();
+    L.check(await p.getByText(/Liste CSP n°|Aussi liste CSP n°/).first().isVisible(), `${label} : série de 60 questions de la liste CSP, numéro CSP affiché après la réponse`);
+    await L.go(p, ''); await L.go(p, 'entrainement');
+    const csp = p.locator('#liste-csp');
+    await csp.waitFor({ timeout: 10000 });
+    await csp.getByRole('button', { name: 'Afficher les réponses' }).click();
+    const nb = await csp.locator('ol > li').count();
+    const answers = await csp.locator('ol > li').filter({ hasText: '→' }).count();
+    L.check(nb === 191 && answers === 191, `${label} : liste CSP à part, ${nb} questions, ${answers} avec réponse`);
+    await csp.getByRole('searchbox').fill('Marseillaise');
+    L.check((await csp.locator('ol > li').count()) >= 1, `${label} : recherche dans la liste CSP`);
+    if (label === 'iPhone') await L.shot(p, 'reg-csp-liste');
     // Jeux solo
     await L.go(p, 'jeux/vf');
     await p.getByRole('button', { name: /^Vrai|^Faux/ }).first().click({ timeout: 8000 });

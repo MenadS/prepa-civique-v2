@@ -48,7 +48,7 @@ export function Home() {
           <Emblem id="jsk" size={46} />
         </div>
         <div className="grow">
-          <div className="eyebrow">Version 3.0 – Collaborative Edition</div>
+          <div className="eyebrow">Version 3.1 – Collaborative Edition</div>
           <h2 id="h-v2" style={{ margin: 0 }}>
             Réviser à deux : OA contre JSK
           </h2>
@@ -62,6 +62,28 @@ export function Home() {
           </Link>
           <Link className="btn" to="/jeux">
             🎮 Jeux
+          </Link>
+        </div>
+      </section>
+
+      <section className="card fade-in" aria-labelledby="h-v31">
+        <div className="eyebrow">Nouveau · version 3.1</div>
+        <h2 id="h-v31" style={{ margin: 0 }}>
+          🪪 Liste CSP et plus de 300 nouvelles questions
+        </h2>
+        <p className="small muted" style={{ margin: '0.2rem 0 0.6rem' }}>
+          La liste officielle des questions de la carte de séjour pluriannuelle (CSP), à part, avec réponses et sources ; de nouvelles questions tirées des fiches
+          officielles « Formation civique », chacune avec son lien ; et des séries d’entraînement de 10 à 60 questions.
+        </p>
+        <div className="row">
+          <Link className="btn primary" to="/entrainement">
+            🎯 Choisir une série (10 à 60)
+          </Link>
+          <Link className="btn" to="/entrainement?mode=csp&n=20">
+            🪪 S’entraîner sur la liste CSP
+          </Link>
+          <Link className="btn ghost" to="/sources">
+            Sources
           </Link>
         </div>
       </section>

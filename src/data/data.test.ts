@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, CHAPTER_BY_ID, FLASHCARDS } from './chapters';
 import { QUESTIONS, QUESTION_BY_ID } from './questions';
@@ -7,6 +8,9 @@ import { SCHEMAS } from './institutions';
 import { REGIONS, TERRITORIES } from './geography';
 import departements from './geo/departements.json';
 import monde from './geo/monde.json';
+import { CSP_LINKS, CSP_LIST } from './questions/csp/links';
+import { CSP_TOTAL } from './questions/csp/build';
+import { FICHE_SOURCES } from './questions/fiches/sources';
 import { FIXED_EXAMS, SLOTS, poolOf, randomExam } from '../lib/exam';
 import { buildDaily } from '../lib/daily';
 import { review } from '../lib/srs';
@@ -28,7 +32,8 @@ describe('banque de questions', () => {
   });
   it('références de pages valides (1 à 83), ou source officielle en ligne', () => {
     for (const q of QUESTIONS) {
-      if (q.source === 'fiche') {
+      // Une question CSP cite soit des pages du Livret, soit une fiche officielle.
+      if (q.source === 'fiche' || (q.source === 'csp' && q.ref)) {
         expect(q.pages, q.id).toHaveLength(0);
         expect(q.ref?.url, q.id).toMatch(/^https:\/\/formation-civique\.interieur\.gouv\.fr\/fiches-par-thematiques\/[^\s]+\/$/);
         expect(q.ref?.title.trim().length, q.id).toBeGreaterThan(3);
@@ -67,6 +72,43 @@ describe('banque de questions', () => {
       const subs = THEME_BY_ID[q.theme].subThemes.map((s) => s.id);
       expect(subs, q.id).toContain(q.sub);
       expect(q.type === 'situation', q.id).toBe(q.sub === 'situation');
+    }
+  });
+  it('liste CSP : les 191 numéros sont couverts une seule fois (question rédigée ou question identique déjà présente)', () => {
+    expect(CSP_LIST).toHaveLength(CSP_TOTAL);
+    expect(CSP_LIST.map((x) => x.no)).toEqual(Array.from({ length: CSP_TOTAL }, (_, i) => i + 1));
+    const written = QUESTIONS.filter((q) => q.source === 'csp');
+    expect(new Set(written.map((q) => q.cspNo)).size).toBe(written.length);
+    for (const x of CSP_LIST) {
+      const own = written.find((q) => q.cspNo === x.no);
+      const link = CSP_LINKS[x.no];
+      expect(!!own !== !!link, `CSP n° ${x.no}`).toBe(true);
+      if (own) {
+        expect(own.question, `CSP n° ${x.no}`).toBe(x.question);
+        expect(own.theme, `CSP n° ${x.no}`).toBe(x.theme);
+        expect(own.id).toBe(`${x.theme}-c${x.no}`);
+      } else {
+        const q = QUESTION_BY_ID[link];
+        expect(q, `CSP n° ${x.no} → ${link}`).toBeDefined();
+        expect(q.theme, `CSP n° ${x.no}`).toBe(x.theme);
+        expect(q.cspNo, `CSP n° ${x.no}`).toBeDefined();
+      }
+    }
+    // Chaque question rattachée porte le plus petit numéro CSP qui la cite.
+    for (const [no, id] of Object.entries(CSP_LINKS)) expect(QUESTION_BY_ID[id].cspNo).toBeLessThanOrEqual(Number(no));
+  });
+  it('liste CSP : questions de connaissance, sources de la page officielle ou du Livret', () => {
+    for (const q of QUESTIONS.filter((x) => x.source === 'csp')) {
+      expect(q.type, q.id).toBe('connaissance');
+      expect(q.pages.length > 0 || !!q.ref, q.id).toBe(true);
+      expect(q.pages.length > 0 && !!q.ref, q.id).toBe(false);
+    }
+  });
+  it('fiches sources : adresses et dates de consultation valides', () => {
+    for (const [slug, src] of Object.entries(FICHE_SOURCES)) {
+      expect(src.path, slug).toMatch(/^\/fiches-par-thematiques\/.+\/$/);
+      expect(src.path.endsWith(`/${slug}/`), slug).toBe(true);
+      if (src.consulted) expect(src.consulted, slug).toMatch(/^2026-12-\d{2}$/);
     }
   });
   it('les 258 questions officielles sont toutes couvertes une seule fois', () => {
@@ -111,6 +153,16 @@ describe('examen blanc', () => {
         expect(qs.filter((q) => q.theme === t.id), `${e.id} ${t.id}`).toHaveLength(expected);
       }
     }
+  });
+  it('examens blancs identiques à la version 3.0 (les questions ajoutées en 2.1 et 3.1 n’y entrent pas)', () => {
+    const ids = FIXED_EXAMS.map((e) => e.questionIds.join(',')).join('|');
+    expect(createHash('sha256').update(ids).digest('hex').slice(0, 16)).toBe('f13dcbd3c487f1bf');
+    for (const e of FIXED_EXAMS) for (const id of e.questionIds) expect(['fiche', 'csp']).not.toContain(QUESTION_BY_ID[id].source);
+  });
+  it('ordre conservé : les 711 questions de la 3.0 gardent leur place (les nouvelles sont ajoutées à la fin)', () => {
+    // Les progressions partagées du Duo (bits par question) reposent sur cet ordre.
+    const ids = QUESTIONS.slice(0, 711).map((q) => q.id).join('\n');
+    expect(createHash('sha256').update(ids).digest('hex').slice(0, 16)).toBe('08f986a92ba94b72');
   });
   it('examen aléatoire conforme et reproductible', () => {
     const a = randomExam(42);

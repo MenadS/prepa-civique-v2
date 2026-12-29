@@ -119,7 +119,7 @@ async function sameText(oa, jsk, sel, label) {
     await L.go(oa, 'ensemble');
     await oa.getByRole('link', { name: 'Ouvrir « Réviser ensemble »' }).click();
     await oa.getByRole('heading', { name: '📚 Réviser ensemble' }).waitFor({ timeout: 15000 });
-    L.check(/version 3\.0/i.test(await oa.locator('.page-head .eyebrow').first().innerText()), 'Version 3.0 affichée');
+    L.check(/version 3\.1/i.test(await oa.locator('.page-head .eyebrow').first().innerText()), 'Version 3.1 affichée');
     await noOverflow(oa, 'Réviser ensemble');
     L.check((await oa.locator('details.theme-block').count()) === 5, 'cours classés en 5 thèmes');
     await L.shot(oa, 'v3-hub-oa');

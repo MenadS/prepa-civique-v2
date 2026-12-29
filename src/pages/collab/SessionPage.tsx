@@ -198,7 +198,7 @@ export function ConfigSummary({ s }: { s: Session }) {
   else if (s.items.length || c.count) parts.push(`${s.items.length || c.count} questions`);
   if (s.mode === 'step') parts.push(c.sec ? `${c.sec} s par ${s.kind === 'associer' ? 'manche' : 'question'}` : 'sans limite de temps');
   else parts.push(c.total ? `${Math.round(c.total / 60)} min pour répondre` : 'sans limite de temps');
-  if (!['devine', 'associer', 'frise', 'carte', 'avantapres'].includes(s.kind)) parts.push(`difficulté ${c.difficulty}`);
+  if (!['devine', 'associer', 'frise', 'carte', 'avantapres'].includes(s.kind)) parts.push(c.difficulty === 'csp' ? 'liste CSP' : `difficulté ${c.difficulty}`);
   if (s.kind === 'survie') parts.push(`${c.lives ?? 3} vie(s) chacun`);
   if (s.kind === 'tournoi') parts.push('3 manches');
   if (c.themes.length) parts.push(`${c.themes.length} thème(s)`);

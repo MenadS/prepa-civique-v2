@@ -7,11 +7,13 @@ La **version 2** conserve toute la première application et ajoute un **mode col
 | | Site | Android |
 |---|---|---|
 | V1 (inchangée) | https://menads.github.io/prepa-civique/ | `app.prepacivique.examen` |
-| **V2 – Collaborative Edition** (version 3.0 depuis décembre 2026) | https://menads.github.io/prepa-civique-v2/ | `app.prepacivique.collab` |
+| **V2 – Collaborative Edition** (version 3.1 depuis décembre 2026) | https://menads.github.io/prepa-civique-v2/ | `app.prepacivique.collab` |
 
 La **version 3.0** ajoute, sans rien retirer, l’espace **« Réviser ensemble »** : cours classés par thème avec la progression de chacun et du duo, séances de révision à deux (sur deux téléphones ou sur un seul écran pendant un appel, lecture commune de la fiche, réponses séparées ou communes), examens blancs à deux (officiel, aléatoire, sur vos erreurs, de révision, points faibles) et trois jeux coopératifs (objectif commun, rattrapage, chaîne de révision). Même lien, mêmes comptes, même configuration Firebase.
 
-- **Nouveautés 3.0, mode d’emploi** : [docs/V3-GUIDE.md](docs/V3-GUIDE.md)
+La **version 3.1** ajoute la **liste officielle CSP** (questions de connaissance de la carte de séjour pluriannuelle) à part, avec réponses, explications et sources, **309 nouvelles questions** (138 de la liste CSP et 171 tirées des fiches officielles « Formation civique », chacune avec le lien de sa fiche), des **séries d’entraînement de 10, 20, 30, 40, 50 ou 60 questions**, et le choix « Liste CSP » dans les jeux et les séances à deux. Toujours sans modifier Firebase.
+
+- **Nouveautés 3.0 et 3.1, mode d’emploi** : [docs/V3-GUIDE.md](docs/V3-GUIDE.md)
 - **Guide d’installation et d’utilisation**, création des deux comptes, fonctionnement des challenges : [docs/V2-GUIDE.md](docs/V2-GUIDE.md)
 - **Architecture, serveur Firebase, sécurité, tests, déploiement, mises à jour, ajout de joueurs** : [docs/V2-MAINTENANCE.md](docs/V2-MAINTENANCE.md)
 
@@ -23,7 +25,8 @@ La **version 3.0** ajoute, sans rien retirer, l’espace **« Réviser ensemble 
 |---|---|
 | Fiches de révision (5 thématiques officielles) | 24 chapitres, chacun avec ses références de pages du Livret |
 | Notions « À retenir absolument » = flashcards | 305 |
-| Questions à choix multiple (4 propositions, 1 bonne réponse) | 711 : les 258 questions de la liste officielle, 166 questions tirées du Livret, 76 mises en situation, et (2.1) 211 questions tirées des fiches officielles de formation-civique.interieur.gouv.fr |
+| Questions à choix multiple (4 propositions, 1 bonne réponse) | 1 020 : les 258 questions de la liste officielle (naturalisation), 166 questions tirées du Livret, 76 mises en situation, (2.1) 211 questions tirées des fiches officielles de formation-civique.interieur.gouv.fr, et (3.1) 138 questions de la liste officielle CSP et 171 nouvelles questions tirées des fiches |
+| Liste officielle CSP (191 numéros) | 138 questions rédigées en 3.1 + 53 numéros qui reprennent une question déjà présente (signalée « Aussi liste CSP n° ») ; les numéros 186 et 189 ont le même intitulé, d’où 190 questions distinctes |
 | Examens blancs fixes, sans question commune | 6 (+ un examen aléatoire illimité) |
 | Frise chronologique | 14 périodes, 52 événements |
 | Cartes | 13 régions / 96 départements, relief, 5 fleuves, 24 villes et sites, 12 territoires d’outre-mer |
@@ -112,7 +115,10 @@ src/
   data/            base de connaissances (aucune logique d’affichage)
     themes.ts      5 thématiques, sous-thèmes et quotas de l’examen
     chapters/      24 fiches : sections, points, pages, « à retenir » (= flashcards)
-    questions/     500 QCM ; la bonne réponse est toujours choices[0] (mélangée à l’affichage)
+    questions/     1 020 QCM ; la bonne réponse est toujours choices[0] (mélangée à l’affichage)
+      fiches/      questions tirées des fiches officielles (2.1) et liste des fiches citées (sources.ts)
+      csp/         liste officielle CSP (3.1) : questions rédigées et liens vers les questions déjà présentes
+      fiches31/    nouvelles questions tirées des fiches (3.1)
     timeline.ts    périodes et événements de la frise
     geography.ts   régions, villes, fleuves, massifs, outre-mer, chiffres clés
     institutions.ts schémas interactifs

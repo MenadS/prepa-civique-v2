@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { PageHead, PageRef, ThemeChip } from '../components/ui';
 import { CHAPTERS, FLASHCARDS } from '../data/chapters';
 import { SCHEMAS } from '../data/institutions';
+import { CSP_URL } from '../data/questions/csp/build';
 import { QUESTIONS } from '../data/questions';
 import { EVENTS } from '../data/timeline';
 import { FIXED_EXAMS } from '../lib/exam';
@@ -38,6 +39,7 @@ export function SourcesPage() {
     livret: QUESTIONS.filter((q) => q.source === 'livret').length,
     situation: QUESTIONS.filter((q) => q.source === 'situation').length,
     fiche: QUESTIONS.filter((q) => q.source === 'fiche').length,
+    csp: QUESTIONS.filter((q) => q.source === 'csp').length,
   };
 
   return (
@@ -65,6 +67,13 @@ export function SourcesPage() {
             les réponses et explications ont été rédigées à partir du Livret.
           </li>
           <li>
+            <strong>Liste officielle des questions de connaissance, mention carte de séjour pluriannuelle (CSP)</strong> (191 questions) — ministère de l’Intérieur,{' '}
+            <a href={CSP_URL} target="_blank" rel="noopener noreferrer">
+              page officielle
+            </a>{' '}
+            consultée le 29/12/2026. Seuls les intitulés sont publiés : les réponses ont été rédigées à partir du Livret ou de la fiche officielle citée.
+          </li>
+          <li>
             <strong>Arrêté du 10 octobre 2025</strong> relatif au programme, aux épreuves et aux modalités d’organisation de l’examen civique — répartition des questions par thème.
           </li>
           <li>
@@ -87,11 +96,16 @@ export function SourcesPage() {
           <li>Aucune réponse n’est inventée : lorsqu’un point n’est pas traité dans le Livret, la source officielle complémentaire est signalée.</li>
           <li>Les mises en situation appliquent des règles énoncées dans le Livret à des cas concrets de la vie quotidienne.</li>
           <li>
-            Version 2.1 : {counts.fiche} questions supplémentaires construites à partir des fiches officielles du site{' '}
+            Versions 2.1 et 3.1 : {counts.fiche} questions supplémentaires construites à partir des fiches officielles du site{' '}
             <a href="https://formation-civique.interieur.gouv.fr" target="_blank" rel="noopener noreferrer">
               formation-civique.interieur.gouv.fr
             </a>{' '}
-            (Ministère de l’Intérieur), consulté le 18/12/2026. Chaque correction donne le lien de la fiche d’origine (chip « 🔗 Source »).
+            (Ministère de l’Intérieur), consulté le 18/12/2026 puis le 29/12/2026. Chaque correction donne le lien de la fiche d’origine et sa date de consultation (chip « 🔗
+            Source »).
+          </li>
+          <li>
+            Version 3.1 : la liste officielle CSP est disponible à part (entraînement et liste consultable). {counts.csp} questions ont été rédigées ; les autres étaient déjà
+            présentes à l’identique et sont simplement rattachées à leur numéro CSP.
           </li>
         </ul>
         <div className="grid cols-4" style={{ marginTop: '1rem' }}>
@@ -107,7 +121,7 @@ export function SourcesPage() {
             <span className="label">Questions</span>
             <span className="value">{QUESTIONS.length}</span>
             <span className="delta">
-              {counts.off} officielles · {counts.livret} du Livret · {counts.situation} situations · {counts.fiche} des fiches officielles en ligne
+              {counts.off} officielles · {counts.csp} de la liste CSP · {counts.livret} du Livret · {counts.situation} situations · {counts.fiche} des fiches officielles en ligne
             </span>
           </div>
           <div className="stat">

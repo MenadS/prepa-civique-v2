@@ -59,11 +59,16 @@ export interface PrefSets {
   err: Set<string>;
 }
 
-/** Données des joueurs lisibles (une donnée calculée avec une autre version de la banque est ignorée). */
+/**
+ * Données des joueurs lisibles. La banque ne fait que s’allonger (les nouvelles questions sont ajoutées
+ * à la fin, test « ordre conservé » de data.test.ts) : une donnée calculée par un appareil resté sur une
+ * version plus ancienne, ou déjà passé à une plus récente, reste donc lisible ; les questions que cet
+ * appareil ne connaît pas sont simplement ignorées.
+ */
 export function prefsOf(cfg: Pick<Config, 'pref'>): Record<string, PrefSets> {
   const out: Record<string, PrefSets> = {};
   for (const [p, d] of Object.entries(cfg.pref ?? {})) {
-    if (!d || d.n !== QUESTIONS.length) continue;
+    if (!d || typeof d.n !== 'number' || d.n <= 0) continue;
     out[p] = { seen: decodeBits(d.seen), err: decodeBits(d.err) };
   }
   return out;
@@ -100,6 +105,8 @@ export function scopeQuestions(cfg: Pick<Config, 'themes' | 'chapters' | 'qtypes
   if (cfg.qtypes === 'situation') qs = qs.filter((q) => q.type === 'situation');
   // « Liste officielle » : seulement les questions de connaissance de la liste officielle (les mises en situation restent).
   if (cfg.difficulty === 'facile') qs = qs.filter((q) => q.type === 'situation' || q.source === 'officielle');
+  // « Liste CSP » (3.1) : seulement les questions de connaissance de la liste CSP (les mises en situation restent).
+  if (cfg.difficulty === 'csp') qs = qs.filter((q) => q.type === 'situation' || q.cspNo !== undefined);
   return qs;
 }
 

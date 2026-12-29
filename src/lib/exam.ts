@@ -39,10 +39,11 @@ function order(ids: string[]): string[] {
  */
 function buildFixedExams(): ExamSpec[] {
   // Les examens blancs restent identiques d'une version à l'autre : ils ne puisent pas dans les questions
-  // ajoutées en 2.1 (source « fiche »), que l'on retrouve dans les examens aléatoires et l'entraînement.
+  // ajoutées en 2.1 (source « fiche ») ni en 3.1 (« fiche », « csp »), que l'on retrouve dans les examens
+  // aléatoires et l'entraînement.
   const shuffled = SLOTS.map((slot) =>
     shuffle(
-      poolOf(slot).filter((q) => q.source !== 'fiche'),
+      poolOf(slot).filter((q) => q.source !== 'fiche' && q.source !== 'csp'),
       rng(hash(slot.theme + slot.sub) ^ POOL_SEED),
     ),
   );

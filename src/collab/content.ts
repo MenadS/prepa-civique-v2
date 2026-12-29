@@ -24,7 +24,7 @@ export type V3Kind = 'revision' | 'examen' | 'objectif' | 'rattrapage' | 'chaine
 export const V3_KINDS: V3Kind[] = ['revision', 'examen', 'objectif', 'rattrapage', 'chaine'];
 export const isV3Kind = (k: unknown): k is V3Kind => typeof k === 'string' && (V3_KINDS as string[]).includes(k);
 export type Kind = StoredKind | GameKind | V3Kind;
-export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'mixte';
+export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'mixte' | 'csp';
 
 /** Une question d’une session. `ans` = bonne réponse attendue (vérifiée par les règles du serveur). */
 export type Item =
@@ -50,6 +50,7 @@ export const DIFFICULTIES: { id: Difficulty; label: string; text: string }[] = [
   { id: 'moyen', label: 'Moyen', text: 'Questions officielles et du Livret' },
   { id: 'difficile', label: 'Difficile', text: 'Avec mises en situation, temps réduit' },
   { id: 'mixte', label: 'Mixte', text: 'Toutes les questions' },
+  { id: 'csp', label: 'Liste CSP', text: 'Questions de la liste officielle CSP (carte de séjour pluriannuelle)' },
 ];
 
 /* ——— Sources ——— */
@@ -77,6 +78,7 @@ export function questionPool(themes: ThemeId[], difficulty: Difficulty, opts: { 
     if (!inTheme(q)) return false;
     if (q.type === 'situation') return withSituations;
     if (difficulty === 'facile') return q.source === 'officielle';
+    if (difficulty === 'csp') return q.cspNo !== undefined;
     return true;
   });
 }
@@ -315,7 +317,17 @@ function maskTerm(text: string, term: string): string {
   return text.replace(re, '……');
 }
 
+/** Question que ce téléphone ne connaît pas encore (partie créée sur un téléphone déjà mis à jour). */
+const NEWER: ItemView = {
+  kindLabel: 'Question d’une version plus récente',
+  prompt: 'Cette question vient d’une version plus récente de l’application. Fermez puis rouvrez l’application pour la mettre à jour.',
+  options: [],
+  answer: 'Mettez l’application à jour pour voir cette question.',
+  pages: [],
+};
+
 export function viewOf(item: Item): ItemView {
+  if ((item.t === 'qcm' || item.t === 'vf') && !QUESTION_BY_ID[item.ref]) return NEWER;
   if (item.t === 'fiche') {
     const c = CHAPTER_BY_ID[item.ref];
     return {
