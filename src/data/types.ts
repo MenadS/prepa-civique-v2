@@ -63,7 +63,7 @@ export interface Chapter {
 
 export type QuestionSource = 'officielle' | 'livret' | 'situation' | 'fiche' | 'csp';
 
-/** Source en ligne officielle d'une question (fiches « Formation civique » du Ministère de l'Intérieur). */
+/** Source en ligne officielle d'une question (fiches « Formation civique » du Ministère de l'Intérieur, ou Service-Public.fr). */
 export interface SourceRef {
   title: string;
   url: string;
@@ -89,9 +89,27 @@ export interface Question {
   cspNo?: number;
   /** Information non développée dans le Livret : référence officielle complémentaire. */
   horsLivret?: string;
-  /** Pour les sources 'fiche' et 'csp' : la page officielle d'où vient l'information. */
+  /** Pour les sources 'fiche' et 'csp' : la page officielle d'où vient l'information.
+   *  Depuis la version 3.2, une mise en situation peut aussi citer une fiche de Service-Public.fr. */
   ref?: SourceRef;
+  /** Mises en situation (version 3.2) : rubrique de vie quotidienne (voir data/situations.ts). */
+  rubrique?: RubricId;
+  /** Mises en situation (version 3.2) : la règle ou le principe à retenir, affiché après la correction. */
+  rule?: string;
 }
+
+/** Les 10 rubriques des mises en situation (version 3.2). */
+export type RubricId =
+  | 'citoyennete'
+  | 'institutions'
+  | 'laicite'
+  | 'ecole'
+  | 'quotidien'
+  | 'travail'
+  | 'justice'
+  | 'valeurs'
+  | 'ecologie'
+  | 'democratie';
 
 export interface Period {
   id: string;

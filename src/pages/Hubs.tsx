@@ -23,6 +23,7 @@ export function ReviserHub() {
       <PageHead eyebrow="Réviser" title="Réviser et s’entraîner" />
       <div className="grid cols-2">
         <Tile to="/revision-du-jour" icon="☀️" title="Révision du jour" text="Une séance guidée de 15 à 30 minutes, composée pour vous." />
+        <Tile to="/situations" icon="🧭" title="Mises en situation" text="Scènes de la vie quotidienne, par rubrique, avec la règle à retenir" />
         <Tile to="/flashcards" icon="🃏" title="Flashcards" text={due ? `${due} carte(s) à revoir aujourd’hui` : 'Mémorisez les notions clés'} />
         <Tile to="/entrainement" icon="✅" title="QCM d’entraînement" text="Par chapitre, par thème, liste officielle, mises en situation" />
         <Tile to="/entrainement?mode=erreurs" icon="🔁" title="Mes erreurs" text={errors ? `${errors} question(s) à retravailler` : 'Aucune erreur enregistrée'} />

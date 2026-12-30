@@ -35,7 +35,7 @@ export function Reviser() {
     return (
       <div className="stack">
         <header className="page-head">
-          <div className="eyebrow">Version 3.1 – Collaborative Edition</div>
+          <div className="eyebrow">Version 3.2 – Collaborative Edition</div>
           <h1>Réviser ensemble</h1>
         </header>
         <div className="callout warn">
@@ -53,7 +53,7 @@ export function Reviser() {
         <Link to="/ensemble">Mode collaboratif</Link> › Réviser ensemble
       </div>
       <header className="page-head fade-in">
-        <div className="eyebrow">Version 3.1 – Collaborative Edition</div>
+        <div className="eyebrow">Version 3.2 – Collaborative Edition</div>
         <h1>📚 Réviser ensemble</h1>
         <p>
           Les cours classés par thème, des séances de révision à deux, des examens blancs ensemble et votre progression dans chaque thème. Sur deux téléphones, ou sur un seul écran

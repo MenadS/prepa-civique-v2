@@ -7,12 +7,14 @@ import { chaptersRead, dueCards, estimatedScore, globalAcc, themeAcc, weakChapte
 import { getState, streak, today, useStore } from '../lib/store';
 import { CHAPTER_BY_ID } from '../data/chapters';
 import { Emblem } from '../collab/ui';
+import { RUBRICS, SITUATIONS } from '../data/situations';
 
 const SHORTCUTS = [
   { to: '/cours', icon: '📚', title: 'Cours et fiches', text: '24 fiches de révision, chapitre par chapitre' },
   { to: '/retenir', icon: '⭐', title: 'À retenir absolument', text: 'Dates, personnages, chiffres, définitions' },
   { to: '/flashcards', icon: '🃏', title: 'Flashcards', text: 'Mémorisation avec répétition espacée' },
   { to: '/entrainement', icon: '✅', title: 'QCM d’entraînement', text: 'Par chapitre, thème, liste officielle…' },
+  { to: '/situations', icon: '🧭', title: 'Mises en situation', text: 'La vie quotidienne en France, en 10 rubriques' },
   { to: '/frise', icon: '🕰️', title: 'Frise chronologique', text: 'Les grandes dates de l’histoire de France' },
   { to: '/cartes', icon: '🗺️', title: 'Cartes interactives', text: 'Régions, fleuves, villes, outre-mer' },
   { to: '/institutions', icon: '🏛️', title: 'Schémas des institutions', text: 'Qui fait quoi ? Qui élit qui ?' },
@@ -48,7 +50,7 @@ export function Home() {
           <Emblem id="jsk" size={46} />
         </div>
         <div className="grow">
-          <div className="eyebrow">Version 3.1 – Collaborative Edition</div>
+          <div className="eyebrow">Version 3.2 – Collaborative Edition</div>
           <h2 id="h-v2" style={{ margin: 0 }}>
             Réviser à deux : OA contre JSK
           </h2>
@@ -66,8 +68,34 @@ export function Home() {
         </div>
       </section>
 
+      <section className="card fade-in situations-home" aria-labelledby="h-sit">
+        <div className="eyebrow">Nouveau · version 3.2</div>
+        <h2 id="h-sit" style={{ margin: 0 }}>
+          🧭 Mises en situation
+        </h2>
+        <p className="small muted" style={{ margin: '0.2rem 0 0.4rem' }}>
+          {EXAM_RULES.situation} questions sur {EXAM_RULES.questions} à l’examen : que faire face à une amende, pour inscrire un enfant à l’école, avec un voisin bruyant, au
+          travail, au bureau de vote… {SITUATIONS.length} situations corrigées, avec la règle à retenir et la source officielle.
+        </p>
+        <nav className="rubric-links" aria-label="Rubriques des mises en situation">
+          {RUBRICS.map((r) => (
+            <Link key={r.id} className="chip" to={`/situations?r=${r.id}`}>
+              <span aria-hidden>{r.icon}</span> {r.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="row">
+          <Link className="btn primary" to="/situations?go=1">
+            ▶ Série de {EXAM_RULES.situation} situations
+          </Link>
+          <Link className="btn" to="/situations">
+            Choisir les rubriques
+          </Link>
+        </div>
+      </section>
+
       <section className="card fade-in" aria-labelledby="h-v31">
-        <div className="eyebrow">Nouveau · version 3.1</div>
+        <div className="eyebrow">Version 3.1</div>
         <h2 id="h-v31" style={{ margin: 0 }}>
           🪪 Liste CSP et plus de 300 nouvelles questions
         </h2>

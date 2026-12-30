@@ -25,14 +25,32 @@ export function PageRange({ range }: { range: [number, number] }) {
 export function SourceLink({ source }: { source?: SourceRef }) {
   if (!source) return null;
   const [y, m, d] = source.consulted.split('-');
+  const site = siteOf(source.url);
   return (
-    <span className="chip page src-ref" title="Fiche officielle du Ministère de l’Intérieur">
+    <span className="chip page src-ref" title={site.title}>
       🔗 Source :{' '}
       <a href={source.url} target="_blank" rel="noopener noreferrer">
         {source.title}
       </a>{' '}
-      · formation-civique.interieur.gouv.fr · consulté le {d}/{m}/{y}
+      · {site.name} · consulté le {d}/{m}/{y}
     </span>
+  );
+}
+
+/** Nom affiché du site officiel d'une source (version 3.2 : Service-Public.fr en plus des fiches du ministère). */
+export function siteOf(url: string): { name: string; title: string } {
+  if (url.startsWith('https://www.service-public.gouv.fr/'))
+    return { name: 'Service-Public.fr', title: 'Fiche pratique du site officiel de l’administration française' };
+  return { name: 'formation-civique.interieur.gouv.fr', title: 'Fiche officielle du Ministère de l’Intérieur' };
+}
+
+/** Mises en situation (version 3.2) : la règle ou le principe à retenir, après la correction. */
+export function RuleNote({ rule }: { rule?: string }) {
+  if (!rule) return null;
+  return (
+    <div className="rule-note small">
+      <strong>📌 Règle à retenir :</strong> {rule}
+    </div>
   );
 }
 

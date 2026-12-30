@@ -2,7 +2,7 @@
 // séance sur un seul écran). Les modes existants gardent leurs écrans (SessionPage.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PageRef, SourceLink } from '../../components/ui';
+import { PageRef, RuleNote, SourceLink } from '../../components/ui';
 import { CHAPTER_BY_ID } from '../../data/chapters';
 import { QUESTION_BY_ID } from '../../data/questions';
 import { EXAM_RULES, THEMES, subThemeLabel } from '../../data/themes';
@@ -952,6 +952,7 @@ function V3Results({ s, answers: liveAnswers, runs: liveRuns, meId }: { s: Sessi
                     {v.explanation}
                   </p>
                 )}
+                <RuleNote rule={v.question?.rule} />
                 <div className="row small wrap-chips">
                   {v.pages && v.pages.length > 0 && <PageRef pages={v.pages} />}
                   <SourceLink source={v.question?.ref} />

@@ -6,7 +6,7 @@ import { CSP_URL } from '../data/questions/csp/build';
 import type { Question } from '../data/types';
 import { choiceOrder } from '../lib/random';
 import { actions } from '../lib/store';
-import { HorsLivret, PageRef, ProgressLine, SourceLink, ThemeChip } from './ui';
+import { HorsLivret, PageRef, ProgressLine, RuleNote, SourceLink, ThemeChip, siteOf } from './ui';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -34,6 +34,12 @@ function MainSourceChip({ q }: { q: Question }) {
     return (
       <span className="chip off" title="Question de la liste officielle des questions de connaissance">
         Liste officielle n° {q.officialNo}
+      </span>
+    );
+  if (q.source === 'situation' && q.ref)
+    return (
+      <span className="chip off" title="Mise en situation construite à partir d’une fiche pratique de Service-Public.fr">
+        Mise en situation · {siteOf(q.ref.url).name}
       </span>
     );
   if (q.source === 'situation') return <span className="chip">Mise en situation</span>;
@@ -102,6 +108,7 @@ export function QuestionCard({
       {answered && (
         <div className={`callout ${chosen === 0 ? 'good' : 'bad'} feedback`} role="status">
           <strong>{chosen === 0 ? 'Bonne réponse !' : 'Ce n’est pas la bonne réponse.'}</strong> {question.explanation}
+          <RuleNote rule={question.rule} />
           <div className="row" style={{ marginTop: '0.5rem' }}>
             <PageRef pages={question.pages} />
             <SourceLink source={question.ref} />

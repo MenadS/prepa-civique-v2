@@ -3269,3 +3269,81 @@ fieldset.config-form {
   text-align: left;
   max-width: 100%;
 }
+
+/* ——— Version 3.2 : mises en situation ——— */
+.rule-note {
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  line-height: 1.45;
+}
+.rubric-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+button.rubric-card {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  gap: 0.3rem;
+  padding: 0.85rem 0.9rem;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button.rubric-card[aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary) inset;
+}
+.rubric-check {
+  min-width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--primary-ink);
+  background: transparent;
+  border: 2px solid var(--line);
+}
+button.rubric-card[aria-pressed='true'] .rubric-check {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.rubric-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  color: var(--ink-3);
+}
+.rubric-card .progress-line {
+  display: block;
+  margin-top: 0.2rem;
+}
+.rubric-card .progress-line > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
+.situations-home .rubric-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.7rem;
+}
+.situations-home .rubric-links a.chip {
+  text-decoration: none;
+  font-size: 0.82rem;
+  padding: 0.32rem 0.65rem;
+}
+@media (max-width: 560px) {
+  .rubric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  button.rubric-card {
+    padding: 0.7rem 0.7rem;
+  }
+}

@@ -11,13 +11,20 @@ import monde from './geo/monde.json';
 import { CSP_LINKS, CSP_LIST } from './questions/csp/links';
 import { CSP_TOTAL } from './questions/csp/build';
 import { FICHE_SOURCES } from './questions/fiches/sources';
+import { RUBRICS, RUBRIC_COUNTS, SITUATIONS, rubricOf } from './situations';
 import { FIXED_EXAMS, SLOTS, poolOf, randomExam } from '../lib/exam';
 import { buildDaily } from '../lib/daily';
 import { review } from '../lib/srs';
 
 const PAGES = 83;
+/** Empreinte des identifiants des 1 020 questions de la version 3.1, dans l'ordre. */
+const PREFIX_31 = '271096f73b416e49';
 
 describe('banque de questions', () => {
+  it('version 3.2 : les 1 020 premières questions (version 3.1) sont inchangées, dans le même ordre', () => {
+    const ids = QUESTIONS.slice(0, 1020).map((q) => q.id).join('\n');
+    expect(createHash('sha256').update(ids).digest('hex').slice(0, 16)).toBe(PREFIX_31);
+  });
   it('identifiants uniques', () => {
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
   });
@@ -38,6 +45,14 @@ describe('banque de questions', () => {
         expect(q.ref?.url, q.id).toMatch(/^https:\/\/formation-civique\.interieur\.gouv\.fr\/fiches-par-thematiques\/[^\s]+\/$/);
         expect(q.ref?.title.trim().length, q.id).toBeGreaterThan(3);
         expect(q.ref?.consulted, q.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        continue;
+      }
+      // Version 3.2 : une mise en situation peut citer une fiche de Service-Public.fr au lieu du Livret.
+      if (q.source === 'situation' && q.ref) {
+        expect(q.pages, q.id).toHaveLength(0);
+        expect(q.ref.url, q.id).toMatch(/^https:\/\/www\.service-public\.gouv\.fr\/particuliers\/vosdroits\/F\d+$/);
+        expect(q.ref.title.trim().length, q.id).toBeGreaterThan(3);
+        expect(q.ref.consulted, q.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         continue;
       }
       expect(q.ref, q.id).toBeUndefined();
@@ -242,5 +257,36 @@ describe('illustrations', () => {
     }
     const missing = [...used].filter((k) => !ILLUSTRATION_KEYS.includes(k));
     expect(missing).toEqual([]);
+  });
+});
+
+describe('mises en situation (version 3.2)', () => {
+  it('chaque mise en situation a une rubrique, et chaque rubrique en a au moins 10', () => {
+    for (const q of SITUATIONS) expect(rubricOf(q), q.id).toBeDefined();
+    for (const r of RUBRICS) expect(RUBRIC_COUNTS[r.id], r.id).toBeGreaterThanOrEqual(10);
+    expect(RUBRICS.map((r) => r.id).sort()).toEqual(
+      ['citoyennete', 'democratie', 'ecole', 'ecologie', 'institutions', 'justice', 'laicite', 'quotidien', 'travail', 'valeurs'],
+    );
+  });
+  it('au moins 100 nouvelles situations, chacune avec une règle à retenir et une source', () => {
+    const added = QUESTIONS.filter((q) => q.rubrique);
+    expect(added.length).toBeGreaterThanOrEqual(100);
+    for (const q of added) {
+      expect(q.type, q.id).toBe('situation');
+      expect(q.theme === 'pvr' || q.theme === 'dd', q.id).toBe(true);
+      expect(q.rule?.trim().length ?? 0, q.id).toBeGreaterThan(10);
+      expect(q.pages.length > 0 || !!q.ref, q.id).toBe(true);
+    }
+  });
+  it('les trois exemples demandés sont présents, avec leur bonne réponse', () => {
+    const find = (start: string) => QUESTIONS.find((q) => q.question.startsWith(start));
+    expect(find('Une personne reçoit à son domicile un avis de contravention')?.choices[0]).toMatch(/^Elle peut contester l’amende/);
+    expect(find('Un maire utilise l’argent de la commune pour construire une piscine privée')?.choices[0]).toMatch(/^Non, car l’argent public/);
+    expect(find('Des parents souhaitent inscrire leur enfant dans une école publique pour la première fois')?.choices[0]).toMatch(
+      /^Effectuer une inscription administrative auprès de la mairie/,
+    );
+  });
+  it('les examens blancs officiels ne contiennent aucune situation de la version 3.2', () => {
+    for (const e of FIXED_EXAMS) for (const id of e.questionIds) expect(QUESTION_BY_ID[id].rubrique, id).toBeUndefined();
   });
 });

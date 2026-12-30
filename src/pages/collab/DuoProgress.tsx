@@ -87,7 +87,7 @@ export function DuoProgress() {
         <Link to="/ensemble">Mode collaboratif</Link> › <Link to="/ensemble/reviser">Réviser ensemble</Link> › Progression par thème
       </div>
       <header className="page-head fade-in">
-        <div className="eyebrow">Version 3.1 – Collaborative Edition</div>
+        <div className="eyebrow">Version 3.2 – Collaborative Edition</div>
         <h1>📈 Progression par thème</h1>
         <p>
           {agg.sessions} partie(s) à deux enregistrée(s){agg.lastAt ? `, la dernière le ${dateText(agg.lastAt)}` : ''}.{' '}

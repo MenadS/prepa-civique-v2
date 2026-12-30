@@ -7,6 +7,12 @@ import { QUESTIONS } from '../data/questions';
 import { EVENTS } from '../data/timeline';
 import { FIXED_EXAMS } from '../lib/exam';
 
+/** Version 3.2 : répartition des sources des nouvelles mises en situation. */
+const ADDED32 = QUESTIONS.filter((q) => q.rubrique);
+const SP_COUNT = ADDED32.filter((q) => q.ref?.url.startsWith('https://www.service-public.gouv.fr/')).length;
+const FICHE32_COUNT = ADDED32.filter((q) => q.source === 'fiche').length;
+const LIVRET32_COUNT = ADDED32.length - SP_COUNT - FICHE32_COUNT;
+
 const LIVRET_URL = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/livret-du-citoyen.html';
 
 /** Écarts relevés entre les documents, ou points du Livret à lire avec prudence. */
@@ -96,7 +102,7 @@ export function SourcesPage() {
           <li>Aucune réponse n’est inventée : lorsqu’un point n’est pas traité dans le Livret, la source officielle complémentaire est signalée.</li>
           <li>Les mises en situation appliquent des règles énoncées dans le Livret à des cas concrets de la vie quotidienne.</li>
           <li>
-            Versions 2.1 et 3.1 : {counts.fiche} questions supplémentaires construites à partir des fiches officielles du site{' '}
+            Versions 2.1, 3.1 et 3.2 : {counts.fiche} questions supplémentaires construites à partir des fiches officielles du site{' '}
             <a href="https://formation-civique.interieur.gouv.fr" target="_blank" rel="noopener noreferrer">
               formation-civique.interieur.gouv.fr
             </a>{' '}
@@ -106,6 +112,14 @@ export function SourcesPage() {
           <li>
             Version 3.1 : la liste officielle CSP est disponible à part (entraînement et liste consultable). {counts.csp} questions ont été rédigées ; les autres étaient déjà
             présentes à l’identique et sont simplement rattachées à leur numéro CSP.
+          </li>
+          <li>
+            Version 3.2 : {SP_COUNT + LIVRET32_COUNT + FICHE32_COUNT} nouvelles mises en situation, classées en 10 rubriques (page « Mises en situation »). Elles
+            s’appuient sur le Livret ({LIVRET32_COUNT}), les fiches officielles « Formation civique » ({FICHE32_COUNT}) et les fiches pratiques de{' '}
+            <a href="https://www.service-public.gouv.fr" target="_blank" rel="noopener noreferrer">
+              Service-Public.fr
+            </a>{' '}
+            ({SP_COUNT}), le site officiel de l’administration française, consulté le 30/12/2026. Chaque correction rappelle la règle à retenir et donne sa source.
           </li>
         </ul>
         <div className="grid cols-4" style={{ marginTop: '1rem' }}>

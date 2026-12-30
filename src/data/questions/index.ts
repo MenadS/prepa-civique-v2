@@ -20,6 +20,8 @@ import { SIP_FICHES31 } from './fiches31/sip';
 import { DD_FICHES31 } from './fiches31/dd';
 import { HGC_FICHES31 } from './fiches31/hgc';
 import { VSF_FICHES31 } from './fiches31/vsf';
+import { PVR_SITUATIONS32 } from './situations32/pvr';
+import { DD_SITUATIONS32 } from './situations32/dd';
 
 /** Questions déjà présentes qui figurent aussi, à l'identique, dans la liste officielle CSP (plus petit numéro). */
 const CSP_NO_OF: Record<string, number> = {};
@@ -51,6 +53,9 @@ export const QUESTIONS: Question[] = [
   ...DD_FICHES31,
   ...HGC_FICHES31,
   ...VSF_FICHES31,
+  // Version 3.2 : nouvelles mises en situation de la vie quotidienne (Livret, Service-Public.fr, fiches officielles).
+  ...PVR_SITUATIONS32,
+  ...DD_SITUATIONS32,
 ].map((q) => (CSP_NO_OF[q.id] && q.cspNo === undefined ? { ...q, cspNo: CSP_NO_OF[q.id] } : q));
 
 export const QUESTION_BY_ID: Record<string, Question> = Object.fromEntries(

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PageRef, SourceLink } from '../components/ui';
+import { PageRef, RuleNote, SourceLink } from '../components/ui';
 import { FranceMap, WorldMap } from '../components/FranceMap';
 import { CITIES } from '../data/geography';
 import { EVENT_BY_ID } from '../data/timeline';
@@ -204,6 +204,7 @@ export function Explanation({ view, correct }: { view: ItemView; correct?: boole
         Réponse : <strong>{view.answer}</strong>
       </span>
       {view.explanation && <div style={{ marginTop: 4 }}>{view.explanation}</div>}
+      <RuleNote rule={view.question?.rule} />
       <div className="row" style={{ marginTop: '0.5rem' }}>
         {view.pages && view.pages.length > 0 && <PageRef pages={view.pages} />}
         <SourceLink source={view.question?.ref} />

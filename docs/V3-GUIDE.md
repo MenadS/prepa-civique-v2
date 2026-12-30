@@ -1,8 +1,20 @@
-# Prépa Civique – Versions 3.0 « Réviser ensemble » et 3.1 : guide d’utilisation
+# Prépa Civique – Versions 3.0 « Réviser ensemble », 3.1 et 3.2 : guide d’utilisation
 
 La version 3.0 ajoute un espace **« Réviser ensemble »** dans l’onglet **Duo**. Tout le reste est inchangé : challenges, Quiz Battle, Préparation collective, les cinq jeux de la 2.1, le défi du jour, le tableau des scores, les pages solo et votre progression.
 
 Le lien ne change pas : **https://menads.github.io/prepa-civique-v2/**
+
+## Nouveautés de la version 3.2 (décembre 2026)
+
+Rien n’est retiré : tout ce qui suit s’ajoute à la 3.1.
+
+- **Une rubrique « Mises en situation » sur l’accueil**, au même niveau que les autres : un encadré « 🧭 Mises en situation » avec les 10 rubriques et le bouton « Série de 12 situations » (autant qu’à l’examen), une tuile dans « Tous les outils », une tuile dans l’onglet **Réviser** et une entrée dans le menu.
+- **121 nouvelles mises en situation** de la vie quotidienne (205 au total), classées en 10 rubriques : citoyenneté (amendes, impôts, titre de séjour), institutions (maire, préfet, Parlement), laïcité et religion, école et éducation (inscription, obligation scolaire, rôle des parents), vie quotidienne (logement, voisinage, tabac, numéros d’urgence), travail, justice (plainte, recours, infractions), valeurs de la République, écologie (déchets, énergie) et vie démocratique (inscription sur les listes, procuration, élections).
+- **Page « Mises en situation »** : cochez une ou plusieurs rubriques (ou « Toutes les rubriques »), choisissez « Toutes », « Jamais vues » ou « Mes erreurs », le nombre de questions (10, 12 comme à l’examen, 20 à 60, ou toutes), puis « Commencer ». Chaque carte de rubrique montre le nombre de situations, combien vous en avez vu et votre taux de réussite.
+- **Après chaque réponse** : la correction, une explication, un encadré « 📌 Règle à retenir » et la source. Les nouvelles situations citent une page du Livret du citoyen, une fiche officielle « Formation civique » ou une fiche pratique de **Service-Public.fr** (lien et date de consultation). La règle à retenir s’affiche aussi dans le Duo, les séances à deux et le bilan des examens blancs.
+- Les nouvelles situations comptent dans votre progression, l’entraînement, les examens aléatoires et le Duo. Les 6 examens blancs fixes ne changent pas.
+
+**Mettez les deux téléphones à jour avant de jouer ensemble.** Fermez puis rouvrez l’application sur chaque téléphone, jusqu’à lire **« Version 3.2 – Collaborative Edition »** en bas du menu ou dans Profil. Un téléphone resté en 3.1 affiche « Question d’une version plus récente » s’il reçoit une des nouvelles situations.
 
 ## Nouveautés de la version 3.1 (décembre 2026)
 

@@ -241,3 +241,41 @@ Ni les questions CSP ni les questions tirées des fiches n’entrent dans les 6 
 - Renouvellement d’un titre de séjour : délai indiqué de façon différente selon les fiches.
 - Nombre de communes : la question existante (34 875) est gardée.
 
+## 10. Version 3.2 : mises en situation
+
+### 10.1 Toujours sans modification de Firebase
+Empreinte de `firestore.rules` inchangée (`cd465c58…ebc4`), règles publiées non modifiées. La 3.2 n’ajoute que des contenus et des écrans locaux.
+
+### 10.2 Les données
+- `src/data/questions/situations32/pvr.ts` (laïcité, valeurs) et `dd.ts` (les 8 autres rubriques) : une ligne par situation, `[id, rubrique, chapitre, question, [bonne réponse, 3 autres], explication, règle à retenir, source]`. Identifiant produit : `<thème>-ms<n>`, sous-thème et type `situation`.
+- `source` est l’un des trois cas suivants :
+  - des pages du Livret (`[73]`) → `source: 'situation'` ;
+  - un numéro de fiche Service-Public.fr (`'F18509'`), qui doit figurer dans `situations32/sources.ts` (titre, adresse, date de consultation `SP_CONSULTED`) → `source: 'situation'` avec `ref` ;
+  - le dernier segment d’une fiche « Formation civique » présente dans `fiches/sources.ts` → `source: 'fiche'`.
+
+  Une source inconnue fait échouer `buildSituations` et les tests.
+- Champs ajoutés à `Question` (facultatifs) : `rubrique` et `rule` (règle à retenir, affichée par `RuleNote`, `components/ui.tsx`).
+- `src/data/situations.ts` : les 10 rubriques (`RUBRICS`), la rubrique des 84 situations des versions précédentes (`EARLIER`) et `rubricOf(q)`. Une nouvelle situation sans rubrique fait échouer le test « chaque mise en situation a une rubrique ».
+- Les nouvelles questions sont ajoutées **à la fin** de `QUESTIONS` (§9.2). Un test fige l’ordre des 1 020 questions de la 3.1.
+- Les 6 examens blancs fixes excluent les situations classées par rubrique (`!q.rubrique`, `lib/exam.ts`) : leur empreinte (`f13dcbd3c487f1bf`) ne change pas.
+
+### 10.3 Les écrans
+- `/situations` (`pages/Situations.tsx`) : choix des rubriques (`?r=ecole,justice`), du filtre (`?mode=nouvelles|erreurs`), du nombre (`?n=10`, 12 par défaut) et démarrage (`?go=1`). Le quiz réutilise `QuizRunner`.
+- Accueil : encadré `.situations-home` et tuile ; page Réviser : tuile ; menu « Réviser » : entrée.
+- `SourceLink` affiche le nom du site d’après l’adresse (`siteOf`) : « Service-Public.fr » ou « formation-civique.interieur.gouv.fr ».
+
+### 10.4 Tests
+- `src/data/data.test.ts` : rubriques, au moins 100 nouvelles situations avec règle et source, les trois exemples demandés, adresses Service-Public.fr, aucun doublon, examens fixes inchangés.
+- `tests/e2e/situations.cjs` (lancé par `run.sh`) : accueil, choix de rubriques, série de 10 avec compteur, règle et bilan, « Mes erreurs », source Service-Public.fr, dans Chromium (Pixel 7, iPhone 13) et dans WebKit (moteur de Safari, identité iPhone).
+
+### 10.5 Vérifié avant d’écrire
+Points de droit vérifiés sur la source citée avant d’écrire la question, par exemple :
+- payer une amende vaut reconnaissance de l’infraction ;
+- l’inscription automatique sur les listes électorales à 18 ans suppose le recensement ;
+- un mandataire ne détient qu’une procuration établie en France ;
+- les justificatifs qu’un propriétaire peut demander sont limités à une liste ;
+- il est interdit de brûler ses déchets verts ;
+- la tentative de contravention n’est jamais punissable.
+
+Les règles qui dépendent de conditions (préavis de 3 mois ou 1 mois, logement vide hors zone tendue, salarié majeur non apprenti…) sont précisées dans le scénario.
+
