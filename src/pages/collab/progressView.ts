@@ -2,10 +2,11 @@
 import { CHAPTERS } from '../../data/chapters';
 import { QUESTIONS } from '../../data/questions';
 import { THEMES } from '../../data/themes';
-import type { ThemeId } from '../../data/types';
-import { chapterAcc, themeAcc } from '../../lib/stats';
+import { RUBRICS, situationsOf } from '../../data/situations';
+import type { RubricId, ThemeId } from '../../data/types';
+import { chapterAcc, idsAcc, themeAcc } from '../../lib/stats';
 import type { State } from '../../lib/store';
-import { DUO, chapterCell, themeCell, trend, type DuoAgg } from '../../collab/duoStats';
+import { DUO, chapterCell, idsCell, themeCell, trend, type DuoAgg } from '../../collab/duoStats';
 import { shortOf } from '../../collab/players';
 import type { ProgressSummary } from '../../collab/v3content';
 
@@ -114,6 +115,44 @@ export function chapterLines(chapter: string, c: Ctx): Line[] {
           source: 'résumé partagé',
           coverage: sum[0] / 100,
           rate: fromPct(sum[1]),
+          errors: pd.errors.length,
+          last: c.summary!.d,
+          trend: null,
+        }
+      : {
+          who: c.partner,
+          label: shortOf(c.partner),
+          source: 'à deux seulement',
+          coverage: pd.total ? pd.seen / pd.total : 0,
+          rate: pd.rate,
+          errors: pd.errors.length,
+          last: pd.last,
+          trend: null,
+        },
+    { who: DUO, label: 'Duo', source: 'parties à deux', coverage: duo.total ? duo.seen / duo.total : 0, rate: duo.rate, errors: duo.errors.length, last: duo.last, trend: null },
+  ];
+}
+
+/** 3.3 : mises en situation d’une rubrique — vous, l’autre joueur (résumé partagé 3.3, sinon parties à deux) et le duo. */
+const RUBRIC_Q: Record<string, string[]> = Object.fromEntries(RUBRICS.map((r) => [r.id, situationsOf([r.id]).map((q) => q.id)]));
+
+export function rubricLines(rubric: RubricId, c: Ctx): Line[] {
+  const ids = RUBRIC_Q[rubric] ?? [];
+  const acc = idsAcc(c.state, ids);
+  const p = personal(c.state, ids);
+  const k = RUBRICS.findIndex((r) => r.id === rubric);
+  const sum = c.summary?.r?.[k];
+  const pd = idsCell(c.agg, c.partner, ids);
+  const duo = idsCell(c.agg, DUO, ids);
+  return [
+    { who: c.me, label: `${shortOf(c.me)} (vous)`, source: 'votre progression', coverage: acc.coverage, rate: acc.rate, errors: p.errors, last: p.last, trend: null },
+    sum
+      ? {
+          who: c.partner,
+          label: shortOf(c.partner),
+          source: 'résumé partagé',
+          coverage: sum[1] ? sum[0] / sum[1] : 0,
+          rate: fromPct(sum[2]),
           errors: pd.errors.length,
           last: c.summary!.d,
           trend: null,

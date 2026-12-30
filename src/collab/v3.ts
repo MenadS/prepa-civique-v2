@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
 import { Timestamp, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { CHAPTERS } from '../data/chapters';
 import { THEMES } from '../data/themes';
-import { chapterAcc, themeAcc } from '../lib/stats';
+import { RUBRICS, situationsOf } from '../data/situations';
+import { chapterAcc, idsAcc, themeAcc } from '../lib/stats';
 import { actions, getState, type State } from '../lib/store';
 import type { V3Kind } from './content';
 import { aggregate, duoSets, notePartnerSummary, type DuoAgg, type DuoEntry } from './duoStats';
@@ -156,6 +157,14 @@ export function mySummary(state: State = getState(), now = Date.now()): Progress
     c: CHAPTERS.map((c) => {
       const a = chapterAcc(state, c.id);
       return [Math.round(a.coverage * 100), pct(a.rate)] as [number, number];
+    }),
+    // 3.3 : mises en situation par rubrique (le message reste sous la limite de 500 caractères des règles).
+    r: RUBRICS.map((r) => {
+      const a = idsAcc(
+        state,
+        situationsOf([r.id]).map((q) => q.id),
+      );
+      return [a.seen, a.total, pct(a.rate)] as [number, number, number];
     }),
   };
 }

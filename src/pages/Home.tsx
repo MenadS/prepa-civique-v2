@@ -50,12 +50,12 @@ export function Home() {
           <Emblem id="jsk" size={46} />
         </div>
         <div className="grow">
-          <div className="eyebrow">Version 3.2 – Collaborative Edition</div>
+          <div className="eyebrow">Version 3.3 – Collaborative Edition</div>
           <h2 id="h-v2" style={{ margin: 0 }}>
             Réviser à deux : OA contre JSK
           </h2>
           <p className="small muted" style={{ margin: '0.2rem 0 0' }}>
-            Challenges, Quiz Battle, préparation collective, jeux, défi du jour et tableau des scores.
+            Challenges, Quiz Battle, préparation collective, mises en situation à deux, jeux, défi du jour et tableau des scores.
           </p>
         </div>
         <div className="row">
@@ -69,7 +69,7 @@ export function Home() {
       </section>
 
       <section className="card fade-in situations-home" aria-labelledby="h-sit">
-        <div className="eyebrow">Nouveau · version 3.2</div>
+        <div className="eyebrow">Version 3.2 · à deux depuis la 3.3</div>
         <h2 id="h-sit" style={{ margin: 0 }}>
           🧭 Mises en situation
         </h2>
@@ -90,6 +90,9 @@ export function Home() {
           </Link>
           <Link className="btn" to="/situations">
             Choisir les rubriques
+          </Link>
+          <Link className="btn" to="/ensemble/situations">
+            👥 À deux (mode Duo)
           </Link>
         </div>
       </section>

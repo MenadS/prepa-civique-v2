@@ -11,7 +11,8 @@ import { KINDS, type Config, type Deliver, type ExamVariant } from '../../collab
 import { othersOf, shortOf } from '../../collab/players';
 import { useActivity } from '../../collab/presence';
 import { createV3Session, duoAgg, myPref, partnerPref } from '../../collab/v3';
-import { DELIVER_LABEL, EXAM_VARIANTS, examFormat, prefsOf, scopeLabel, v3Items } from '../../collab/v3content';
+import { DELIVER_LABEL, EXAM_VARIANTS, examFormat, isSituationScope, prefsOf, scopeLabel, v3Items } from '../../collab/v3content';
+import { rubricsParam } from './RubricPicker';
 import { V3Fields } from './V3Fields';
 
 const DELIVERS: Record<V3Kind, Deliver[]> = {
@@ -68,6 +69,15 @@ function initialConfig(kind: V3Kind, params: URLSearchParams): Config {
   const exam = params.get('exam') as ExamVariant | null;
   if (kind === 'examen') Object.assign(c, examPreset(exam && EXAM_VARIANTS.some((v) => v.id === exam) ? exam : 'aleatoire'));
   if (params.get('order') === 'erreurs') c.order = 'erreurs';
+  // 3.3 : « sit=travail,justice » (ou « sit=all ») : mises en situation des rubriques choisies.
+  const sit = params.get('sit');
+  if (sit !== null && kind !== 'rattrapage') {
+    Object.assign(c, { rubriques: rubricsParam(sit), themes: [], chapters: [], fiche: false });
+    if (kind === 'objectif' || kind === 'chaine') c.difficulty = 'situations';
+    else c.qtypes = 'situation';
+    if (kind === 'examen') Object.assign(c, { exam: 'revision', count: 12, total: 900 });
+    if (kind === 'revision') c.count = 12;
+  }
   return c;
 }
 
@@ -81,10 +91,16 @@ function titleOf(kind: V3Kind, c: Config, deliver: Deliver, errors: number): str
   const where = deliver === 'ecran' ? ' (un seul écran)' : '';
   if (kind === 'examen') {
     const v = EXAM_VARIANTS.find((x) => x.id === c.exam)?.label ?? 'Examen blanc à deux';
-    const extra = c.exam === 'officiel' ? ` · ${FIXED_EXAMS.find((e) => e.id === c.examId)?.label ?? ''}` : '';
+    const extra =
+      c.exam === 'officiel'
+        ? ` · ${FIXED_EXAMS.find((e) => e.id === c.examId)?.label ?? ''}`
+        : c.exam === 'revision' && isSituationScope(c)
+          ? ` · ${scopeLabel({ ...c, chapters: [] })}`
+          : '';
     return `${v}${extra}${where}`;
   }
   if (kind === 'rattrapage') return `Rattrapage · ${c.refs?.length ?? errors} erreur(s)${where}`;
+  if (kind === 'revision' && isSituationScope(c)) return `Révision à deux · ${scopeLabel(c)}${where}`;
   return `${KINDS[kind].label} · ${scopeLabel(c)}${where}`;
 }
 

@@ -5,6 +5,8 @@ import { FIXED_EXAMS } from '../../lib/exam';
 import type { Kind } from '../../collab/content';
 import type { Config, QOrder, QTypes } from '../../collab/kinds';
 import { othersOf, shortOf } from '../../collab/players';
+import { isSituationScope } from '../../collab/v3content';
+import { RubricPicker } from './RubricPicker';
 
 function Seg<T extends string | number>({
   value,
@@ -112,6 +114,10 @@ export function V3Fields({
 }) {
   const set = (patch: Partial<Config>) => onChange({ ...config, ...patch });
   const partner = othersOf(meId)[0]?.id;
+  // 3.3 : séance sur les mises en situation : rubriques au lieu des thèmes et chapitres.
+  const situations = isSituationScope(config);
+  const toSituations: Partial<Config> = { themes: [], chapters: [], fiche: false };
+  const withSituationLevel = kind === 'objectif' || kind === 'chaine';
   const level = (
     <Field
       label="Questions"
@@ -120,17 +126,35 @@ export function V3Fields({
           ? 'Seulement les questions de la liste officielle (et les mises en situation).'
           : config.difficulty === 'csp'
             ? 'Seulement les questions de la liste officielle CSP, carte de séjour pluriannuelle (et les mises en situation).'
-            : 'Toute la banque : listes officielles, Livret et fiches officielles.'
+            : config.difficulty === 'situations' && withSituationLevel
+              ? 'Seulement des mises en situation, dans les rubriques choisies.'
+              : 'Toute la banque : listes officielles, Livret et fiches officielles.'
       }
     >
       <Seg
         label="Questions"
-        value={config.difficulty === 'facile' || config.difficulty === 'csp' ? config.difficulty : 'mixte'}
-        onChange={(v) => set({ difficulty: v })}
+        value={config.difficulty === 'facile' || config.difficulty === 'csp' || (config.difficulty === 'situations' && withSituationLevel) ? config.difficulty : 'mixte'}
+        onChange={(v) => set(v === 'situations' ? { difficulty: v, ...toSituations } : { difficulty: v })}
         options={[
           { v: 'facile' as const, l: 'Liste officielle' },
           { v: 'csp' as const, l: 'Liste CSP' },
           { v: 'mixte' as const, l: 'Toutes' },
+          ...(withSituationLevel ? [{ v: 'situations' as const, l: 'Mises en situation' }] : []),
+        ]}
+      />
+    </Field>
+  );
+  const rubrics = <RubricPicker value={config.rubriques} onChange={(rubriques) => set({ rubriques })} />;
+  const types = (
+    <Field label="Types de questions">
+      <Seg
+        label="Types de questions"
+        value={config.qtypes ?? 'tout'}
+        onChange={(v: QTypes) => set(v === 'situation' ? { qtypes: v, ...toSituations } : { qtypes: v })}
+        options={[
+          { v: 'tout' as QTypes, l: 'Les deux' },
+          { v: 'connaissance' as QTypes, l: 'Connaissances' },
+          { v: 'situation' as QTypes, l: 'Mises en situation' },
         ]}
       />
     </Field>
@@ -175,7 +199,8 @@ export function V3Fields({
           </Field>
         )}
         {config.exam === 'erreurs' && who}
-        {config.exam === 'revision' && <Scope config={config} set={set} chapters={false} />}
+        {config.exam === 'revision' && types}
+        {config.exam === 'revision' && (situations ? rubrics : <Scope config={config} set={set} chapters={false} />)}
         {(config.exam === 'erreurs' || config.exam === 'revision') && (
           <>
             <Field label="Nombre de questions">
@@ -183,7 +208,7 @@ export function V3Fields({
                 label="Nombre de questions"
                 value={config.count}
                 onChange={(v) => set({ count: v })}
-                options={(config.exam === 'erreurs' ? [20, 30, 40] : [10, 20, 30, 40]).map((n) => ({ v: n, l: String(n) }))}
+                options={(config.exam === 'erreurs' ? [20, 30, 40] : situations ? [12, 20, 30, 40] : [10, 20, 30, 40]).map((n) => ({ v: n, l: String(n) }))}
               />
             </Field>
             <Field label="Durée">
@@ -204,31 +229,21 @@ export function V3Fields({
       ) : (
         <>
           {kind === 'rattrapage' && who}
-          <Scope config={config} set={set} chapters={kind !== 'rattrapage'} />
+          {situations && kind !== 'rattrapage' ? rubrics : <Scope config={config} set={set} chapters={kind !== 'rattrapage'} />}
         </>
       )}
-      {kind === 'revision' && (
-        <Field label="Types de questions">
-          <Seg
-            label="Types de questions"
-            value={config.qtypes ?? 'tout'}
-            onChange={(v: QTypes) => set({ qtypes: v })}
-            options={[
-              { v: 'tout' as QTypes, l: 'Les deux' },
-              { v: 'connaissance' as QTypes, l: 'Connaissances' },
-              { v: 'situation' as QTypes, l: 'Mises en situation' },
-            ]}
-          />
-        </Field>
-      )}
-      {kind !== 'rattrapage' && level}
+      {kind === 'revision' && types}
+      {kind !== 'rattrapage' && !(kind === 'revision' && situations) && level}
       {!(kind === 'rattrapage' && config.refs?.length) && (
         <Field label="Nombre de questions">
           <Seg
             label="Nombre de questions"
             value={config.count}
             onChange={(v) => set({ count: v })}
-            options={(kind === 'revision' ? [5, 10, 15, 20, 30] : kind === 'rattrapage' ? [10, 20, 30] : [8, 12, 16, 20]).map((n) => ({ v: n, l: String(n) }))}
+            options={(kind === 'revision' ? (situations ? [5, 10, 12, 20, 30] : [5, 10, 15, 20, 30]) : kind === 'rattrapage' ? [10, 20, 30] : [8, 12, 16, 20]).map((n) => ({
+              v: n,
+              l: String(n),
+            }))}
           />
         </Field>
       )}

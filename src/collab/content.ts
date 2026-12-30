@@ -4,7 +4,8 @@ import { CHAPTER_BY_ID, FLASHCARDS, type Flashcard } from '../data/chapters';
 import { QUESTIONS, QUESTION_BY_ID } from '../data/questions';
 import { CITIES, REGIONS, REGION_BY_ID, TERRITORIES } from '../data/geography';
 import { EVENTS, EVENT_BY_ID } from '../data/timeline';
-import type { Question, ThemeId } from '../data/types';
+import { RUBRIC_BY_ID, rubricOf } from '../data/situations';
+import type { Question, RubricId, ThemeId } from '../data/types';
 import { hash, rng, shuffle } from '../lib/random';
 
 /** Types de partie enregistrés sur le serveur (liste fixée par les règles Firestore publiées). */
@@ -24,7 +25,7 @@ export type V3Kind = 'revision' | 'examen' | 'objectif' | 'rattrapage' | 'chaine
 export const V3_KINDS: V3Kind[] = ['revision', 'examen', 'objectif', 'rattrapage', 'chaine'];
 export const isV3Kind = (k: unknown): k is V3Kind => typeof k === 'string' && (V3_KINDS as string[]).includes(k);
 export type Kind = StoredKind | GameKind | V3Kind;
-export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'mixte' | 'csp';
+export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'mixte' | 'csp' | 'situations';
 
 /** Une question d’une session. `ans` = bonne réponse attendue (vérifiée par les règles du serveur). */
 export type Item =
@@ -51,7 +52,28 @@ export const DIFFICULTIES: { id: Difficulty; label: string; text: string }[] = [
   { id: 'difficile', label: 'Difficile', text: 'Avec mises en situation, temps réduit' },
   { id: 'mixte', label: 'Mixte', text: 'Toutes les questions' },
   { id: 'csp', label: 'Liste CSP', text: 'Questions de la liste officielle CSP (carte de séjour pluriannuelle)' },
+  { id: 'situations', label: 'Mises en situation', text: 'Seulement des mises en situation de la vie quotidienne, dans les rubriques choisies' },
 ];
+
+/** 3.3 : une question fait-elle partie des mises en situation des rubriques choisies (aucune = toutes) ? */
+export function inRubrics(q: Question, rubriques: readonly string[] | undefined): boolean {
+  if (q.type !== 'situation') return false;
+  if (!rubriques?.length) return true;
+  const r = rubricOf(q);
+  return !!r && rubriques.includes(r);
+}
+
+/** « Mise en situation · Travail » : la rubrique est affichée avec la question (3.3). */
+export function situationLabel(q: Question): string {
+  const r = rubricOf(q);
+  return r ? `Mise en situation · ${RUBRIC_BY_ID[r].label}` : 'Mise en situation';
+}
+
+/** Libellé court des rubriques choisies. */
+export function rubricsLabel(rubriques: readonly string[] | undefined): string {
+  const known = (rubriques ?? []).filter((r): r is RubricId => r in RUBRIC_BY_ID);
+  return known.length ? known.map((r) => RUBRIC_BY_ID[r].label).join(', ') : 'toutes les rubriques';
+}
 
 /* ——— Sources ——— */
 
@@ -71,7 +93,9 @@ const DEF_BY_ID: Record<string, Flashcard> = Object.fromEntries(DEFINITIONS.map(
 /** Événements datés précisément (une année) pour « Associer » : dates ↔ événements. */
 export const DATED_EVENTS = EVENTS.filter((e) => /\b\d{4}\b/.test(e.date));
 
-export function questionPool(themes: ThemeId[], difficulty: Difficulty, opts: { situations?: boolean } = {}): Question[] {
+export function questionPool(themes: ThemeId[], difficulty: Difficulty, opts: { situations?: boolean; rubriques?: readonly string[] } = {}): Question[] {
+  // 3.3 : « Mises en situation » : seulement des situations, par rubrique (les thèmes ne s’appliquent pas).
+  if (difficulty === 'situations') return QUESTIONS.filter((q) => inRubrics(q, opts.rubriques));
   const inTheme = (q: Question) => !themes.length || themes.includes(q.theme);
   const withSituations = opts.situations ?? (difficulty === 'difficile' || difficulty === 'mixte');
   return QUESTIONS.filter((q) => {
@@ -249,9 +273,9 @@ export function carteItems(count: number, seed: string): Item[] {
 }
 
 /** Tournoi : trois manches de 4 questions (connaissances, chronologie, carte et vocabulaire). */
-export function tournoiItems(cfg: { themes: ThemeId[]; difficulty: Difficulty }, seed: string): Item[] {
+export function tournoiItems(cfg: { themes: ThemeId[]; difficulty: Difficulty; rubriques?: readonly string[] }, seed: string): Item[] {
   return [
-    ...qcmItems(questionPool(cfg.themes, cfg.difficulty), 4, seed + '|m1'),
+    ...qcmItems(questionPool(cfg.themes, cfg.difficulty, { rubriques: cfg.rubriques }), 4, seed + '|m1'),
     ...avantApresItems(2, seed + '|m2a'),
     ...ordreItems(2, seed + '|m2b'),
     ...carteItems(2, seed + '|m3a'),
@@ -264,19 +288,22 @@ export interface GenConfig {
   themes: ThemeId[];
   count: number;
   difficulty: Difficulty;
+  /** 3.3 : rubriques de mises en situation (avec la difficulté « Mises en situation »). */
+  rubriques?: readonly string[];
 }
 
 export function itemsFor(kind: Kind, cfg: GenConfig, seed: string): Item[] {
   const count = Math.max(1, Math.min(cfg.count, 40));
+  const rubriques = cfg.rubriques;
   switch (kind) {
     case 'vf':
-      return vfItems(questionPool(cfg.themes, cfg.difficulty, { situations: false }), count, seed);
+      return vfItems(questionPool(cfg.themes, cfg.difficulty, { situations: false, rubriques }), count, seed);
     case 'devine':
       return devineItems(count, seed);
     case 'associer':
       return assoItems(Math.min(count, 8), seed);
     case 'rapide':
-      return qcmItems(questionPool(cfg.themes, cfg.difficulty, { situations: false }), count, seed);
+      return qcmItems(questionPool(cfg.themes, cfg.difficulty, { situations: false, rubriques }), count, seed);
     case 'daily':
       return dailyItems(seed);
     case 'frise':
@@ -288,9 +315,9 @@ export function itemsFor(kind: Kind, cfg: GenConfig, seed: string): Item[] {
     case 'tournoi':
       return tournoiItems(cfg, seed);
     case 'survie':
-      return qcmItems(questionPool(cfg.themes, cfg.difficulty), count, seed);
+      return qcmItems(questionPool(cfg.themes, cfg.difficulty, { rubriques }), count, seed);
     default:
-      return qcmItems(questionPool(cfg.themes, cfg.difficulty), count, seed);
+      return qcmItems(questionPool(cfg.themes, cfg.difficulty, { rubriques }), count, seed);
   }
 }
 
@@ -343,7 +370,7 @@ export function viewOf(item: Item): ItemView {
   if (item.t === 'qcm') {
     const q = QUESTION_BY_ID[item.ref];
     return {
-      kindLabel: q.type === 'situation' ? 'Mise en situation' : 'Question de connaissances',
+      kindLabel: q.type === 'situation' ? situationLabel(q) : 'Question de connaissances',
       prompt: q.question,
       options: item.o.map((idx) => ({ label: q.choices[idx], value: idx })),
       answer: q.choices[0],

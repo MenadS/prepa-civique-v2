@@ -1,8 +1,26 @@
-# Prépa Civique – Versions 3.0 « Réviser ensemble », 3.1 et 3.2 : guide d’utilisation
+# Prépa Civique – Versions 3.0 « Réviser ensemble », 3.1, 3.2 et 3.3 : guide d’utilisation
 
 La version 3.0 ajoute un espace **« Réviser ensemble »** dans l’onglet **Duo**. Tout le reste est inchangé : challenges, Quiz Battle, Préparation collective, les cinq jeux de la 2.1, le défi du jour, le tableau des scores, les pages solo et votre progression.
 
 Le lien ne change pas : **https://menads.github.io/prepa-civique-v2/**
+
+## Nouveautés de la version 3.3 (décembre 2026) : les mises en situation à deux
+
+Rien n’est retiré : tout ce qui suit s’ajoute à la 3.2.
+
+- **Page « 🧭 Mises en situation à deux »** : onglet **Duo** (bouton « Mises en situation à deux »), tuile dans **Réviser ensemble**, bouton « 👥 À deux (mode Duo) » sur l’accueil et bouton « 👥 Jouer ces rubriques à deux » sur la page **Mises en situation** (les rubriques cochées sont reprises).
+- **Choisir les rubriques** : les 10 rubriques, chacune avec son nombre de situations et la réussite de chacun (vous, l’autre joueur, le duo). Aucune rubrique cochée = toutes.
+- **Huit façons de jouer à deux** avec ces rubriques :
+  - séance de révision à deux, chacun sur son téléphone ;
+  - la même sur un seul écran, pendant un appel avec partage d’écran ;
+  - examen de mises en situation : 12 situations en 15 minutes, comme la partie « mises en situation » de l’examen (nombre et durée modifiables) ;
+  - Quiz Battle, Challenge (tout de suite ou plus tard) et Vrai ou Faux ;
+  - objectif commun et chaîne de révision.
+- **Dans les réglages** des jeux à deux (Quiz Battle, Challenge, Vrai ou Faux, Qui répond le plus vite, Mort subite, Tournoi, Préparation collective) : une difficulté **« Mises en situation »**. Choisie, elle remplace les thèmes par les rubriques. Dans **Réviser ensemble** : le type « Mises en situation » (séance de révision et examen de révision) ou le choix « Mises en situation » (objectif commun, chaîne) fait apparaître les rubriques.
+- **Pendant la partie**, la rubrique s’affiche avec chaque question (« Mise en situation · Travail »). Après la réponse : la correction, la règle à retenir et la source, sur les deux téléphones.
+- **Progression** : la page « Progression par thème » gagne une partie « 🧭 Mises en situation, par rubrique » (vous, l’autre joueur, le duo), avec un bouton « Réviser » par rubrique. Le résumé partagé au début d’une séance contient maintenant aussi vos pourcentages par rubrique.
+
+**Mettez les deux téléphones à jour avant de jouer ensemble.** Fermez puis rouvrez l’application sur chaque téléphone, jusqu’à lire **« Version 3.3 – Collaborative Edition »** en bas du menu ou dans Profil. Un téléphone resté en 3.2 ne connaît pas les rubriques : dans une séance « Réviser ensemble » ou une Préparation collective, il pourrait proposer des situations de toutes les rubriques.
 
 ## Nouveautés de la version 3.2 (décembre 2026)
 

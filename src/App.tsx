@@ -25,6 +25,7 @@ import { Games, SoloGame } from './pages/collab/Games';
 import { Reviser } from './pages/collab/Reviser';
 import { NewV3 } from './pages/collab/NewV3';
 import { DuoProgress } from './pages/collab/DuoProgress';
+import { DuoSituations } from './pages/collab/DuoSituations';
 import { SituationsPage } from './pages/Situations';
 
 export function App() {
@@ -46,6 +47,7 @@ export function App() {
           <Route path="ensemble/reviser" element={<Reviser />} />
           <Route path="ensemble/v3/:kind" element={<NewV3 />} />
           <Route path="ensemble/progression" element={<DuoProgress />} />
+          <Route path="ensemble/situations" element={<DuoSituations />} />
           <Route path="profil" element={<Profile />} />
           <Route path="jeux" element={<Games />} />
           <Route path="jeux/:kind" element={<SoloGame />} />

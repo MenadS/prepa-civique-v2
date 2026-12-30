@@ -1,3 +1,4 @@
+import type { RubricId } from '../data/types';
 import type { Difficulty, Kind } from './content';
 
 export type Mode = 'step' | 'race' | 'async';
@@ -48,6 +49,10 @@ export interface Config {
   target?: number;
   /** Rattrapage : numéro de la manche. */
   round?: number;
+
+  /* ——— 3.3 : mises en situation à deux (champ facultatif) ——— */
+  /** Rubriques de mises en situation choisies (vide = toutes), avec « Mises en situation » comme type ou difficulté. */
+  rubriques?: RubricId[];
 }
 
 export type QTypes = 'tout' | 'connaissance' | 'situation';

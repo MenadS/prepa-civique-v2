@@ -279,3 +279,34 @@ Points de droit vérifiés sur la source citée avant d’écrire la question, p
 
 Les règles qui dépendent de conditions (préavis de 3 mois ou 1 mois, logement vide hors zone tendue, salarié majeur non apprenti…) sont précisées dans le scénario.
 
+## 11. Version 3.3 : mises en situation dans le mode collaboratif
+
+### 11.1 Toujours sans modification de Firebase
+Empreinte de `firestore.rules` inchangée (`cd465c58…ebc4`). Les règles publiées acceptent déjà tout ce qu’utilise la 3.3 :
+- `config` d’une partie est une table libre : seuls `sec`, `total` et `answerMode` y sont vérifiés. Le nouveau champ facultatif `config.rubriques` (liste de rubriques) y est enregistré, à la création comme dans la salle d’attente.
+- Le résumé partagé reste un message de séance de 500 caractères au plus. Un test vérifie le pire cas (465 caractères environ avec les rubriques).
+- La banque de questions ne change pas (1 141 questions, mêmes empreintes) : un téléphone resté en 3.2 affiche bien toutes les questions.
+
+### 11.2 Le modèle
+- `Config.rubriques?: RubricId[]` (`collab/kinds.ts`). Vide ou absent = toutes les rubriques.
+- Jeux à deux (`collab/content.ts`) : nouvelle difficulté `'situations'`. `questionPool(themes, 'situations', { rubriques })` ne garde que les situations des rubriques choisies, sans tenir compte des thèmes, y compris pour Vrai ou Faux et Qui répond le plus vite (qui excluent sinon les situations). `itemsFor` transmet `cfg.rubriques`. Le tournoi l’utilise pour sa première manche.
+- Réviser ensemble (`collab/v3content.ts`) : `isSituationScope(cfg)` (type `situation` ou difficulté `situations`). Avec des rubriques, `scopeQuestions` ne garde que leurs situations (thèmes et chapitres ignorés). Sans rubrique, le comportement de la 3.0 est inchangé. `scopeLabel` affiche « Mises en situation · Travail, Justice ».
+- Affichage : `situationLabel(q)` donne « Mise en situation · <rubrique> » (`viewOf`).
+- Résumé partagé (`collab/v3.ts`, `mySummary`) : champ facultatif `r` (vues, total, réussite par rubrique, dans l’ordre de `RUBRICS`). `decodeSummary` l’ignore s’il est absent ou mal formé (résumé d’une 3.2).
+- Progression : `idsAcc` (`lib/stats.ts`), `idsCell` (`collab/duoStats.ts`) et `rubricLines` (`pages/collab/progressView.ts`).
+
+### 11.3 Les écrans
+- `/ensemble/situations` (`pages/collab/DuoSituations.tsx`) : rubriques (`?r=travail,justice`) et huit liens qui préréglent la partie avec `sit=<rubriques>` (ou `sit=all`).
+- `NewV3` lit `sit` : type `situation` (révision : 12 questions ; examen : examen de révision, 12 questions, 15 minutes) ou difficulté `situations` (objectif commun, chaîne). `NewSession` lit `sit` : difficulté `situations` (sauf jeux à contenu fixe).
+- `RubricPicker` (`pages/collab/RubricPicker.tsx`) : le choix des rubriques, dans `ConfigForm` et `V3Fields`. Choisir les situations vide les thèmes et chapitres, et décoche la lecture de la fiche.
+- Liens ajoutés : accueil (encadré « Mises en situation »), page `/situations` (`#sit-duo`), mode collaboratif, Réviser ensemble, Progression (section `#h-prog-sit`).
+
+### 11.4 Compatibilité entre versions
+Les questions d’une séance « Réviser ensemble » en direct et d’une Préparation collective sont composées au départ, par le téléphone qui lance la partie. Un téléphone resté en 3.2 ignore `rubriques` et pourrait tirer des situations de toutes les rubriques. Les autres jeux sont tirés à l’envoi de l’invitation, donc par le téléphone qui invite. D’où la consigne : mettre les deux téléphones en 3.3.
+
+### 11.5 Tests
+- `src/collab/situations33.test.ts` (17 tests) : tirages par rubrique dans tous les jeux, mêmes questions sur les deux appareils, séances, examen, objectif et chaîne par rubrique, « nos erreurs d’abord » limité aux rubriques, libellés, résumé partagé (taille, lecture d’un résumé ancien), lignes de progression.
+- `tests/e2e/duosit.cjs` (Chromium, OA sur iPhone 13 et JSK sur Pixel 7) : de la page Mises en situation au mode Duo ; séance de 12 situations « Travail » à deux ; progression par rubrique ; Quiz Battle « Justice » ; préréglages de l’examen et de l’objectif commun.
+- `tests/e2e/duosit-webkit.cjs` : la même séance et le Quiz Battle avec OA dans WebKit (moteur de Safari), contre Chromium ou contre un second WebKit.
+
+Tous ces tests sont lancés par `run.sh`.

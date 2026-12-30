@@ -7,7 +7,7 @@ La **version 2** conserve toute la première application et ajoute un **mode col
 | | Site | Android |
 |---|---|---|
 | V1 (inchangée) | https://menads.github.io/prepa-civique/ | `app.prepacivique.examen` |
-| **V2 – Collaborative Edition** (version 3.2 depuis décembre 2026) | https://menads.github.io/prepa-civique-v2/ | `app.prepacivique.collab` |
+| **V2 – Collaborative Edition** (version 3.3 depuis décembre 2026) | https://menads.github.io/prepa-civique-v2/ | `app.prepacivique.collab` |
 
 La **version 3.0** ajoute, sans rien retirer, l’espace **« Réviser ensemble »** : cours classés par thème avec la progression de chacun et du duo, séances de révision à deux (sur deux téléphones ou sur un seul écran pendant un appel, lecture commune de la fiche, réponses séparées ou communes), examens blancs à deux (officiel, aléatoire, sur vos erreurs, de révision, points faibles) et trois jeux coopératifs (objectif commun, rattrapage, chaîne de révision). Même lien, mêmes comptes, même configuration Firebase.
 
@@ -15,7 +15,9 @@ La **version 3.1** ajoute la **liste officielle CSP** (questions de connaissance
 
 La **version 3.2** ajoute une rubrique **« Mises en situation »** directement sur l’accueil (et dans « Réviser » et le menu) : **121 nouvelles mises en situation** de la vie quotidienne, soit 205 au total, classées en **10 rubriques** (citoyenneté, institutions, laïcité et religion, école, vie quotidienne, travail, justice, valeurs de la République, écologie, vie démocratique). Chaque correction donne l’explication, la **règle à retenir** et la source : Livret du citoyen, fiche officielle « Formation civique » ou fiche pratique de **Service-Public.fr**. Même lien, mêmes comptes, Firebase inchangé.
 
-- **Nouveautés 3.0, 3.1 et 3.2, mode d’emploi** : [docs/V3-GUIDE.md](docs/V3-GUIDE.md)
+La **version 3.3** amène ces mises en situation dans le **mode collaboratif** : une page **« Mises en situation à deux »** (onglet Duo, « Réviser ensemble », accueil et page « Mises en situation ») avec les 10 rubriques et la réussite de chacun et du duo, puis huit façons de les jouer à deux : séance de révision (deux téléphones ou un seul écran), examen de 12 situations en 15 minutes, Quiz Battle, Challenge, Vrai ou Faux, objectif commun et chaîne de révision. La difficulté **« Mises en situation »** et le choix des rubriques s’ajoutent aussi aux réglages des jeux et des séances à deux, la rubrique s’affiche avec chaque question, et la page de progression du duo gagne une partie « par rubrique ». Toujours sans modifier Firebase.
+
+- **Nouveautés 3.0 à 3.3, mode d’emploi** : [docs/V3-GUIDE.md](docs/V3-GUIDE.md)
 - **Guide d’installation et d’utilisation**, création des deux comptes, fonctionnement des challenges : [docs/V2-GUIDE.md](docs/V2-GUIDE.md)
 - **Architecture, serveur Firebase, sécurité, tests, déploiement, mises à jour, ajout de joueurs** : [docs/V2-MAINTENANCE.md](docs/V2-MAINTENANCE.md)
 
@@ -132,7 +134,7 @@ src/
   lib/             logique : examens, répétition espacée, séance du jour, statistiques, stockage
   components/      QCM, flashcards, graphiques, cartes, schémas, illustrations
   pages/           une page par route
-  collab/, pages/collab/   mode collaboratif V2, 2.1 et 3.0 (voir docs/V2-MAINTENANCE.md, section 8 pour la 3.0)
+  collab/, pages/collab/   mode collaboratif V2, 2.1, 3.0 et 3.3 (voir docs/V2-MAINTENANCE.md, section 8 pour la 3.0, section 11 pour la 3.3)
 ```
 
 Règle de maintenance : les flashcards sont identifiées par `chapitre#rang` ; ajoutez les nouvelles notions **à la fin** de la liste « à retenir » d’un chapitre pour ne pas décaler le suivi.

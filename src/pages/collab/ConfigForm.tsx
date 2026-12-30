@@ -1,6 +1,7 @@
 import { THEMES } from '../../data/themes';
 import { DIFFICULTIES, type Kind } from '../../collab/content';
 import type { Config, Mode } from '../../collab/kinds';
+import { RubricPicker } from './RubricPicker';
 
 const COUNTS: Record<string, number[]> = {
   default: [5, 10, 15, 20],
@@ -53,8 +54,10 @@ export function ConfigForm({
   const secs = SECS[kind] ?? SECS.default;
   // Jeux sur la frise et la carte : contenus fixes (pas de thème ni de difficulté).
   const fixedContent = kind === 'devine' || kind === 'associer' || kind === 'frise' || kind === 'carte' || kind === 'avantapres';
-  const usesThemes = !fixedContent;
   const usesDifficulty = !fixedContent;
+  // 3.3 : avec « Mises en situation », on choisit des rubriques au lieu des thèmes.
+  const situations = usesDifficulty && config.difficulty === 'situations';
+  const usesThemes = !fixedContent && !situations;
   return (
     <fieldset className="config-form stack" disabled={disabled}>
       {kind === 'challenge' && onMode && (
@@ -135,10 +138,16 @@ export function ConfigForm({
       {usesDifficulty && (
         <div className="field">
           <span>Difficulté</span>
-          <Seg label="Difficulté" value={config.difficulty} onChange={(v) => set({ difficulty: v })} options={DIFFICULTIES.map((d) => ({ v: d.id, l: d.label }))} />
+          <Seg
+            label="Difficulté"
+            value={config.difficulty}
+            onChange={(v) => set(v === 'situations' ? { difficulty: v, themes: [] } : { difficulty: v })}
+            options={DIFFICULTIES.map((d) => ({ v: d.id, l: d.label }))}
+          />
           <span className="tiny muted">{DIFFICULTIES.find((d) => d.id === config.difficulty)?.text}</span>
         </div>
       )}
+      {situations && <RubricPicker value={config.rubriques} onChange={(rubriques) => set({ rubriques })} />}
       {kind === 'collective' && (
         <div className="field">
           <span>Façon de répondre</span>

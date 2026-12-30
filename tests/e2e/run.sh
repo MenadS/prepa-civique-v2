@@ -38,6 +38,8 @@ if [ -z "$FILTER" ]; then
   bash ./reset.sh && node v3.cjs "$OUT/dist" "$OUT/shots" || status=1
   # 3.2 « Mises en situation » (accueil, rubriques, série corrigée, règle à retenir, sources)
   node situations.cjs "$OUT/dist" "$OUT/shots" chromium || status=1
+  # 3.3 Mises en situation à deux (rubriques, séance à deux, progression, Quiz Battle, préréglages)
+  bash ./reset.sh && node duosit.cjs "$OUT/dist" "$OUT/shots" || status=1
   # Moteur de Safari (WebKitGTK) si disponible : apt install webkit2gtk-driver xvfb
   if command -v WebKitWebDriver > /dev/null && command -v xvfb-run > /dev/null; then
     bash ./reset.sh && xvfb-run -a node duo-webkit.cjs "$OUT/dist" "$OUT/shots" chromium || status=1
@@ -45,6 +47,8 @@ if [ -z "$FILTER" ]; then
     bash ./reset.sh && xvfb-run -a node v3-webkit.cjs "$OUT/dist" "$OUT/shots" chromium 300 || status=1
     bash ./reset.sh && xvfb-run -a node v3-webkit.cjs "$OUT/dist" "$OUT/shots" webkit || status=1
     xvfb-run -a node situations.cjs "$OUT/dist" "$OUT/shots" webkit || status=1
+    bash ./reset.sh && xvfb-run -a node duosit-webkit.cjs "$OUT/dist" "$OUT/shots" chromium || status=1
+    bash ./reset.sh && xvfb-run -a node duosit-webkit.cjs "$OUT/dist" "$OUT/shots" webkit || status=1
   else
     echo "(WebKit absent : test Safari/iPhone ignoré)"
   fi

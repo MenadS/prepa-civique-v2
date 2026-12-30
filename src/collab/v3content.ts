@@ -7,7 +7,8 @@ import { EXAM_RULES, THEMES } from '../data/themes';
 import type { Question, ThemeId } from '../data/types';
 import { FIXED_EXAMS, SLOTS, randomExam } from '../lib/exam';
 import { hash, rng, shuffle } from '../lib/random';
-import type { Item, Kind, V3Kind } from './content';
+import { RUBRICS } from '../data/situations';
+import { inRubrics, rubricsLabel, type Item, type Kind, type V3Kind } from './content';
 import type { Config, Deliver, ExamVariant, PrefData } from './kinds';
 
 /** Nombre maximal de questions d’une séance (limite des règles publiées : 60 éléments). */
@@ -96,13 +97,18 @@ export function examOrder(ids: string[]): string[] {
     );
 }
 
+/** 3.3 : la séance ne porte que sur des mises en situation (type ou difficulté « Mises en situation »). */
+export const isSituationScope = (cfg: Pick<Config, 'qtypes' | 'difficulty'>) => cfg.qtypes === 'situation' || cfg.difficulty === 'situations';
+
 /** Questions concernées par les réglages : chapitres, sinon thèmes, sinon toute la banque ; types ; liste officielle. */
-export function scopeQuestions(cfg: Pick<Config, 'themes' | 'chapters' | 'qtypes' | 'difficulty'>): Question[] {
+export function scopeQuestions(cfg: Pick<Config, 'themes' | 'chapters' | 'qtypes' | 'difficulty' | 'rubriques'>): Question[] {
+  // 3.3 : mises en situation choisies par rubrique (les thèmes et chapitres ne s’appliquent pas alors).
+  if (isSituationScope(cfg) && cfg.rubriques?.length) return QUESTIONS.filter((q) => inRubrics(q, cfg.rubriques));
   let qs = QUESTIONS;
   if (cfg.chapters?.length) qs = qs.filter((q) => cfg.chapters!.includes(q.chapter));
   else if (cfg.themes.length) qs = qs.filter((q) => (cfg.themes as string[]).includes(q.theme));
   if (cfg.qtypes === 'connaissance') qs = qs.filter((q) => q.type === 'connaissance');
-  if (cfg.qtypes === 'situation') qs = qs.filter((q) => q.type === 'situation');
+  if (cfg.qtypes === 'situation' || cfg.difficulty === 'situations') qs = qs.filter((q) => q.type === 'situation');
   // « Liste officielle » : seulement les questions de connaissance de la liste officielle (les mises en situation restent).
   if (cfg.difficulty === 'facile') qs = qs.filter((q) => q.type === 'situation' || q.source === 'officielle');
   // « Liste CSP » (3.1) : seulement les questions de connaissance de la liste CSP (les mises en situation restent).
@@ -394,7 +400,9 @@ export const DELIVER_LABEL: Record<Deliver, string> = {
   ecran: 'Sur un seul écran',
 };
 
-export function scopeLabel(cfg: Pick<Config, 'themes' | 'chapters'>): string {
+export function scopeLabel(cfg: Pick<Config, 'themes' | 'chapters' | 'qtypes' | 'difficulty' | 'rubriques'>): string {
+  if (isSituationScope(cfg) && (cfg.rubriques?.length || (!cfg.chapters?.length && !cfg.themes.length)))
+    return `Mises en situation · ${rubricsLabel(cfg.rubriques)}`;
   if (cfg.chapters?.length) return cfg.chapters.map((c) => CHAPTER_BY_ID[c]?.title ?? c).join(', ');
   if (cfg.themes.length) return cfg.themes.map((t) => THEMES.find((x) => x.id === t)?.short ?? t).join(', ');
   return 'tous les thèmes';
@@ -406,7 +414,7 @@ export function v3Summary(kind: Kind, cfg: Config, itemCount: number): string {
   if (kind === 'examen') {
     parts.push(EXAM_VARIANTS.find((v) => v.id === cfg.exam)?.label ?? 'Examen');
     if (cfg.exam === 'officiel') parts.push(FIXED_EXAMS.find((e) => e.id === cfg.examId)?.label ?? '');
-    if (cfg.exam === 'revision') parts.push(scopeLabel({ themes: cfg.themes, chapters: [] }));
+    if (cfg.exam === 'revision') parts.push(scopeLabel({ ...cfg, chapters: [] }));
     parts.push(`${n} questions`, cfg.total ? `${Math.round(cfg.total / 60)} min` : 'sans limite de temps');
   } else {
     if (kind !== 'rattrapage' || !cfg.refs?.length) parts.push(scopeLabel(cfg));
@@ -434,6 +442,8 @@ export interface ProgressSummary {
   t: [number, number, number][];
   /** Par chapitre (ordre de CHAPTERS) : [part vue en %, taux de réussite en % ou -1]. */
   c: [number, number][];
+  /** 3.3 : par rubrique de mises en situation (ordre de RUBRICS) : [vues, total, réussite en % ou -1]. Absent avant la 3.3. */
+  r?: [number, number, number][];
 }
 
 export function encodeSummary(s: ProgressSummary): string {
@@ -445,6 +455,8 @@ export function decodeSummary(text: string): ProgressSummary | null {
   try {
     const s = JSON.parse(text.slice(SUMMARY_PREFIX.length)) as ProgressSummary;
     if (typeof s.d !== 'number' || !Array.isArray(s.t) || s.t.length !== THEMES.length || !Array.isArray(s.c) || s.c.length !== CHAPTERS.length) return null;
+    // Rubriques (3.3) : gardées seulement si elles ont la forme attendue (un résumé plus ancien n’en a pas).
+    if (s.r !== undefined && !(Array.isArray(s.r) && s.r.length === RUBRICS.length && s.r.every((x) => Array.isArray(x) && x.length === 3))) delete s.r;
     return s;
   } catch {
     return null;

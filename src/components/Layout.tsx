@@ -74,7 +74,7 @@ export function Layout() {
           </span>
           <span>
             Prépa Civique 2
-            <small>Version 3.2 – Collaborative Edition</small>
+            <small>Version 3.3 – Collaborative Edition</small>
           </span>
         </Link>
         <MeCard />
@@ -91,7 +91,7 @@ export function Layout() {
           ))}
         </nav>
         <p className="disclaimer">
-          Version 3.2 – Collaborative Edition. Application indépendante, non officielle. Contenus reformulés d’après le Livret du citoyen (édition mai 2026) et la liste officielle des questions de connaissance.
+          Version 3.3 – Collaborative Edition. Application indépendante, non officielle. Contenus reformulés d’après le Livret du citoyen (édition mai 2026) et la liste officielle des questions de connaissance.
         </p>
       </aside>
       <div>

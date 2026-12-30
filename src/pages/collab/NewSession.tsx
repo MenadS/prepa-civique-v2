@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMe } from '../../collab/auth';
 import type { Kind } from '../../collab/content';
 import { KINDS, type Config, type Mode } from '../../collab/kinds';
@@ -7,14 +7,26 @@ import { othersOf, shortOf } from '../../collab/players';
 import { createSession } from '../../collab/sessions';
 import { useActivity } from '../../collab/presence';
 import { ConfigForm } from './ConfigForm';
+import { rubricsParam } from './RubricPicker';
+
+/** Jeux sans thème ni difficulté (contenus fixes : définitions, frise, carte). */
+const FIXED_CONTENT: readonly Kind[] = ['devine', 'associer', 'frise', 'carte', 'avantapres'];
+
+/** 3.3 : « sit=travail,justice » (ou « sit=all ») préchoisit les mises en situation de ces rubriques. */
+function initialConfig(kind: Kind, defaults: Config | undefined, params: URLSearchParams): Config {
+  const sit = params.get('sit');
+  if (!defaults || sit === null || FIXED_CONTENT.includes(kind)) return defaults as Config;
+  return { ...defaults, difficulty: 'situations', themes: [], rubriques: rubricsParam(sit) };
+}
 
 export function NewSession() {
   const { kind } = useParams();
+  const [params] = useSearchParams();
   const me = useMe();
   const def = KINDS[kind as Kind];
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>(def?.modes[0] ?? 'step');
-  const [config, setConfig] = useState<Config>(def?.defaults);
+  const [config, setConfig] = useState<Config>(() => initialConfig(kind as Kind, def?.defaults, params));
   const [opponent, setOpponent] = useState<string>(me ? othersOf(me.id)[0]?.id ?? '' : '');
   const [error, setError] = useState<string | null>(null);
   useActivity(def ? `Prépare : ${def.label}` : null);
@@ -27,12 +39,12 @@ export function NewSession() {
     const target = shortOf(opponent);
     const title =
       def.id === 'challenge'
-        ? `${mode === 'race' ? 'Challenge immédiat' : 'Challenge différé'} · ${config.count} questions`
+        ? `${mode === 'race' ? 'Challenge immédiat' : 'Challenge différé'} · ${config.count} ${config.difficulty === 'situations' ? 'mises en situation' : 'questions'}`
         : def.id === 'collective'
           ? `Préparation collective avec ${target}`
           : def.id === 'tournoi'
             ? 'Tournoi · 3 manches'
-            : `${def.label} · ${def.id === 'associer' ? `${config.count} manches` : def.id === 'frise' ? `${config.count} frises` : `${config.count} questions`}`;
+            : `${def.label} · ${def.id === 'associer' ? `${config.count} manches` : def.id === 'frise' ? `${config.count} frises` : config.difficulty === 'situations' && !FIXED_CONTENT.includes(def.id) ? `${config.count} mises en situation` : `${config.count} questions`}`;
     try {
       const { id, done } = createSession({ kind: def.id, mode, title, opponent, config });
       done.catch(() => setError('L’invitation n’a pas pu être envoyée. Vérifiez la connexion Internet puis réessayez.'));

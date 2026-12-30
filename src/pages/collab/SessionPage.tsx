@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMe } from '../../collab/auth';
-import { TOURNOI_ROUNDS, isV3Kind, sameChoice, viewOf, type Choice } from '../../collab/content';
+import { TOURNOI_ROUNDS, isV3Kind, rubricsLabel, sameChoice, viewOf, type Choice } from '../../collab/content';
 import { isSummaryMessage, v3Summary } from '../../collab/v3content';
 import { V3Body } from './V3Session';
 import { KINDS } from '../../collab/kinds';
@@ -198,7 +198,8 @@ export function ConfigSummary({ s }: { s: Session }) {
   else if (s.items.length || c.count) parts.push(`${s.items.length || c.count} questions`);
   if (s.mode === 'step') parts.push(c.sec ? `${c.sec} s par ${s.kind === 'associer' ? 'manche' : 'question'}` : 'sans limite de temps');
   else parts.push(c.total ? `${Math.round(c.total / 60)} min pour répondre` : 'sans limite de temps');
-  if (!['devine', 'associer', 'frise', 'carte', 'avantapres'].includes(s.kind)) parts.push(c.difficulty === 'csp' ? 'liste CSP' : `difficulté ${c.difficulty}`);
+  if (!['devine', 'associer', 'frise', 'carte', 'avantapres'].includes(s.kind))
+    parts.push(c.difficulty === 'csp' ? 'liste CSP' : c.difficulty === 'situations' ? `mises en situation (${rubricsLabel(c.rubriques)})` : `difficulté ${c.difficulty}`);
   if (s.kind === 'survie') parts.push(`${c.lives ?? 3} vie(s) chacun`);
   if (s.kind === 'tournoi') parts.push('3 manches');
   if (c.themes.length) parts.push(`${c.themes.length} thème(s)`);

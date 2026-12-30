@@ -27,6 +27,11 @@ function acc(ids: string[], state: State): Acc {
   return { total: ids.length, seen, answers, correct, rate: answers ? correct / answers : null, coverage: ids.length ? seen / ids.length : 0 };
 }
 
+/** Réussite sur une liste de questions (3.3 : rubriques de mises en situation). */
+export function idsAcc(state: State, ids: string[]): Acc {
+  return acc(ids, state);
+}
+
 export function themeAcc(state: State, theme: ThemeId): Acc {
   return acc(
     QUESTIONS.filter((q) => q.theme === theme).map((q) => q.id),

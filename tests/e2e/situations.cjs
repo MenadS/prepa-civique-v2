@@ -58,12 +58,12 @@ async function run(p, label) {
     links: document.querySelectorAll('.situations-home .rubric-links a').length,
     tile: [...document.querySelectorAll('a.theme-card')].some((a) => a.getAttribute('href') === '#/situations'),
     text: document.querySelector('.situations-home').innerText,
-    version: document.body.textContent.includes('Version 3.2 – Collaborative Edition'),
+    version: document.body.textContent.includes('Version 3.3 – Collaborative Edition'),
   }));
   L.check(home.links === 10, `accueil : 10 rubriques proposées (${home.links})`);
   L.check(home.tile, 'accueil : tuile « Mises en situation » dans « Tous les outils »');
   L.check(/\d{3} situations corrigées/.test(home.text), 'accueil : nombre de situations affiché');
-  L.check(home.version, 'accueil : « Version 3.2 – Collaborative Edition »');
+  L.check(home.version, 'accueil : « Version 3.3 – Collaborative Edition »');
   await noOverflow(p, 'accueil');
   await p.shot(path.join(OUT, `sit-home-${p.who}.png`));
 

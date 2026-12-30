@@ -266,6 +266,8 @@ const CHAPTER_IDS: Record<string, string[]> = Object.fromEntries(CHAPTERS.map((c
 
 export const themeCell = (agg: DuoAgg, who: string, theme: ThemeId) => cell(THEME_IDS[theme], agg.by[who]);
 export const chapterCell = (agg: DuoAgg, who: string, chapter: string) => cell(CHAPTER_IDS[chapter] ?? [], agg.by[who]);
+/** 3.3 : progression à deux sur une liste de questions (une rubrique de mises en situation). */
+export const idsCell = (agg: DuoAgg, who: string, ids: string[]) => cell(ids, agg.by[who]);
 
 /** Tendance d’un thème : réussite des 14 derniers jours moins celle d’avant (points de %), si assez de réponses. */
 export function trend(agg: DuoAgg, who: string, theme: ThemeId, now = Date.now()): number | null {

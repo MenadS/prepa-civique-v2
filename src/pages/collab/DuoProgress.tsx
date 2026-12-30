@@ -8,7 +8,8 @@ import { DUO, adviceTheme, useDuoData, weekly } from '../../collab/duoStats';
 import { othersOf, shortOf } from '../../collab/players';
 import { useActivity } from '../../collab/presence';
 import { duoAgg } from '../../collab/v3';
-import { chapterLines, dateText, pctText, themeLines, type Ctx, type Line } from './progressView';
+import { RUBRICS } from '../../data/situations';
+import { chapterLines, dateText, pctText, rubricLines, themeLines, type Ctx, type Line } from './progressView';
 
 function Bar({ value }: { value: number | null }) {
   return (
@@ -87,7 +88,7 @@ export function DuoProgress() {
         <Link to="/ensemble">Mode collaboratif</Link> › <Link to="/ensemble/reviser">Réviser ensemble</Link> › Progression par thème
       </div>
       <header className="page-head fade-in">
-        <div className="eyebrow">Version 3.2 – Collaborative Edition</div>
+        <div className="eyebrow">Version 3.3 – Collaborative Edition</div>
         <h1>📈 Progression par thème</h1>
         <p>
           {agg.sessions} partie(s) à deux enregistrée(s){agg.lastAt ? `, la dernière le ${dateText(agg.lastAt)}` : ''}.{' '}
@@ -153,6 +154,39 @@ export function DuoProgress() {
           </details>
         </section>
       ))}
+
+      <section className="card stack" aria-labelledby="h-prog-sit">
+        <div className="row between">
+          <h2 id="h-prog-sit" style={{ margin: 0 }}>
+            🧭 Mises en situation, par rubrique
+          </h2>
+          <Link className="btn small" to="/ensemble/situations">
+            Jouer à deux
+          </Link>
+        </div>
+        <ul className="list chapter-list">
+          {RUBRICS.map((r) => (
+            <li key={r.id} className="chapter-row" data-rubric={r.id}>
+              <div className="grow">
+                <strong>
+                  {r.icon} {r.label}
+                </strong>
+                <div className="mini-lines">
+                  {rubricLines(r.id, ctx).map((l) => (
+                    <span key={l.who} className={`mini t-${l.who}`}>
+                      <b>{l.who === DUO ? 'Duo' : shortOf(l.who)}</b> vu {pctText(l.coverage)} · réussite {pctText(l.rate)}
+                      {l.errors ? ` · ${l.errors} erreur(s)` : ''}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <Link className="btn small ghost" to={`/ensemble/v3/revision?sit=${r.id}`}>
+                Réviser
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <details className="card help">
         <summary>❔ D’où viennent ces chiffres ?</summary>

@@ -132,7 +132,7 @@ export function SituationsPage() {
 
   return (
     <div className="stack">
-      <PageHead eyebrow="Réviser · nouveau en version 3.2" title="🧭 Mises en situation">
+      <PageHead eyebrow="Réviser · version 3.2, à deux depuis la 3.3" title="🧭 Mises en situation">
         <p>
           À l’examen, {EXAM_RULES.situation} des {EXAM_RULES.questions} questions sont des mises en situation : une scène de la vie quotidienne et la bonne attitude à
           adopter, ou la règle qui s’applique. Ici, {SITUATIONS.length} situations classées en {RUBRICS.length} rubriques. Chaque réponse est corrigée tout de suite, avec une
@@ -212,6 +212,11 @@ export function SituationsPage() {
             {scope}
             {modeLabel} : {available} disponible(s).
           </span>
+        </div>
+        <div className="row">
+          <Link className="btn" id="sit-duo" to={`/ensemble/situations${rubrics.length ? `?r=${rubrics.join(',')}` : ''}`}>
+            👥 Jouer ces rubriques à deux (mode Duo)
+          </Link>
         </div>
         <p className="tiny muted" style={{ margin: 0 }}>
           Conseil : faites d’abord une série de 12 « comme à l’examen », puis reprenez « Mes erreurs » jusqu’à ce qu’il n’en reste plus. Les mises en situation comptent
